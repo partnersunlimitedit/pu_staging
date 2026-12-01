@@ -23,7 +23,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/membership-apply.css">
 <script src="assets/js/main.js" defer></script>
+<script src="assets/js/membership-countries.js" defer></script>
+<script src="assets/js/membership-apply.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -112,10 +115,330 @@
       </figure>
     </div>
     <div class="container">
-      <div class="apply-panel" data-reveal>
-        <h2 class="apply-title">Application for Membership</h2>
-        <p>To apply for membership, please complete the application form and forward the required documents.</p>
-        <a class="btn btn-primary" href="https://forms.gle/gS8VAFrdnhVZHUQE8" target="_blank" rel="noopener">Get Started</a>
+<div class="apply-panel apply-panel-form" data-reveal>
+        <h2 class="apply-title">PARTNERS UNLIMITED - APPLICATION FORM</h2>
+        <p class="apply-intro">Thank you for your interest in becoming our network member. Please fill out the registration form below. Please do note the information entered will also be used for your company profile once enlisted.</p>
+
+        <div id="apply-success" class="apply-success" hidden tabindex="-1">
+          <h3>Application received</h3>
+          <p>Thank you. Your application has been received. The Partners Unlimited team will review it and contact you. You do not have a member login yet. If your application is approved, we will send you an invitation to set a password.</p>
+          <p id="apply-success-extra" hidden></p>
+        </div>
+
+        <form id="membership-apply-form" class="apply-form" novalidate>
+          <p class="apply-hp">
+            <label for="apply-hp-website">Company website (leave blank)</label>
+            <input id="apply-hp-website" name="hp_website" type="text" tabindex="-1" autocomplete="off">
+          </p>
+
+          <fieldset class="apply-section">
+            <legend>COMPANY DATA</legend>
+            <div class="apply-grid">
+            <div class="field apply-span-2">
+              <label for="apply-company">Registered Company Name <span class="req">*</span></label>
+              <input id="apply-company" name="apply-company" type="text" required maxlength="200" autocomplete="organization">
+              <p class="apply-error" id="apply-company-error" hidden></p>
+            </div>
+            <div class="field apply-span-2">
+              <label for="apply-logo">Company Logo (High-Resolution Upload)</label>
+              <input id="apply-logo" name="apply-logo" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf">
+              <p class="apply-hint">Upload up to 5 supported files. Max 10 MB per file. JPEG, PNG, WebP, GIF or PDF.</p>
+              <p class="apply-error" id="apply-logo-error" hidden></p>
+            </div>
+            <div class="field apply-span-2">
+              <label for="apply-country">Country/ Territory <span class="req">*</span></label>
+              <select id="apply-country" name="apply-country" required>
+                <option value="">Select…</option>
+              </select>
+              <p class="apply-error" id="apply-country-error" hidden></p>
+            </div>
+            <div class="field apply-span-2">
+              <label for="apply-registered-address">Registered Business Address <span class="req">*</span></label>
+              <textarea id="apply-registered-address" name="apply-registered-address" rows="3" required maxlength="500"></textarea>
+              <p class="apply-error" id="apply-registered-address-error" hidden></p>
+            </div>
+            <div class="field apply-span-2">
+              <label for="apply-office-address">Main Office Address (if different)</label>
+              <textarea id="apply-office-address" name="apply-office-address" rows="3" maxlength="500"></textarea>
+              <p class="apply-error" id="apply-office-address-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-registration-number">Company Registration Number <span class="req">*</span></label>
+              <input id="apply-registration-number" name="apply-registration-number" type="text" required maxlength="120">
+              <p class="apply-error" id="apply-registration-number-error" hidden></p>
+            </div>
+            <div class="field apply-span-2">
+              <label for="apply-website">Company Website</label>
+              <input id="apply-website" name="apply-website" type="url" maxlength="300" placeholder="https://" inputmode="url">
+              <p class="apply-error" id="apply-website-error" hidden></p>
+            </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="apply-section">
+            <legend>COMPANY PROFILE</legend>
+            <div class="apply-grid">
+              <div class="field apply-span-2">
+                <span class="apply-label-text" style="display:block;font-size:.9rem;font-weight:600;color:var(--ink-soft);margin-bottom:.4rem;">Services</span>
+                <div class="apply-checkboxes">
+              <label class="apply-check"><input type="checkbox" name="apply-services" id="apply-svc-air" value="Air"> Air</label>
+              <label class="apply-check"><input type="checkbox" name="apply-services" id="apply-svc-ocean" value="Ocean"> Ocean</label>
+              <label class="apply-check"><input type="checkbox" name="apply-services" id="apply-svc-trucking" value="Trucking"> Trucking</label>
+              <label class="apply-check"><input type="checkbox" name="apply-services" id="apply-svc-warehousing" value="Warehousing"> Warehousing</label>
+              <label class="apply-check"><input type="checkbox" name="apply-services" id="apply-svc-customs" value="Customs Brokerage"> Customs Brokerage</label>
+              <label class="apply-check"><input type="checkbox" name="apply-services" id="apply-svc-project" value="Project"> Project</label>
+                </div>
+                <div class="apply-other-input">
+                  <label for="apply-services-other">Other:</label>
+                  <input id="apply-services-other" name="apply-services-other" type="text" maxlength="300">
+                </div>
+              </div>
+              <div class="field apply-span-2">
+                <span class="apply-label-text" style="display:block;font-size:.9rem;font-weight:600;color:var(--ink-soft);margin-bottom:.4rem;">Licenses &amp; Affiliations:</span>
+                <div class="apply-checkboxes">
+              <label class="apply-check"><input type="checkbox" name="apply-licenses" id="apply-lic-fiata" value="FIATA"> FIATA</label>
+              <label class="apply-check"><input type="checkbox" name="apply-licenses" id="apply-lic-iata" value="IATA"> IATA</label>
+                </div>
+                <div class="apply-other-input">
+                  <label for="apply-licenses-other">Other:</label>
+                  <input id="apply-licenses-other" name="apply-licenses-other" type="text" maxlength="300">
+                </div>
+              </div>
+            <div class="field apply-span-2">
+              <label for="apply-licenses-files">Upload</label>
+              <input id="apply-licenses-files" name="apply-licenses-files" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf">
+              <p class="apply-hint">Upload up to 5 supported files. Max 10 MB per file. JPEG, PNG, WebP, GIF or PDF.</p>
+              <p class="apply-error" id="apply-licenses-files-error" hidden></p>
+            </div>
+            <div class="field apply-span-2">
+              <label for="apply-background">Company Background:</label>
+              <textarea id="apply-background" name="apply-background" rows="5" maxlength="5000"></textarea>
+              <p class="apply-error" id="apply-background-error" hidden></p>
+            </div>
+            </div>
+            <p class="apply-section-lead" style="margin-top:1.25rem;">Additional Information</p>
+            <div class="apply-grid">
+            <div class="field">
+              <label for="apply-year">Year of Establishment</label>
+              <input id="apply-year" name="apply-year" type="text" maxlength="20" inputmode="numeric">
+              <p class="apply-error" id="apply-year-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-employees">Number of Full-Time Employees</label>
+              <input id="apply-employees" name="apply-employees" type="text" maxlength="80">
+              <p class="apply-error" id="apply-employees-error" hidden></p>
+            </div>
+            <div class="field apply-span-2">
+              <label for="apply-branches">Branch Offices/ Additional Locations</label>
+              <textarea id="apply-branches" name="apply-branches" rows="3" maxlength="1000"></textarea>
+              <p class="apply-error" id="apply-branches-error" hidden></p>
+            </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="apply-section">
+            <legend>NETWORK MEMBERSHIP &amp; BUSINESS REFERENCES</legend>
+            <div class="apply-grid">
+            <div class="field apply-span-2">
+              <label for="apply-other-networks">Membership in Other Networks.</label>
+              <textarea id="apply-other-networks" name="apply-other-networks" rows="3" maxlength="1000"></textarea>
+              <p class="apply-hint">If yes, please specify:</p>
+              <p class="apply-error" id="apply-other-networks-error" hidden></p>
+            </div>
+            </div>
+            <p class="apply-section-lead">Existing International Business References</p>
+            <p class="apply-section-lead">Please provide details of two overseas freight forwarding partners with whom your company has established business relationships.</p>
+            <p class="admin-form-subhead" style="font-weight:700;margin:0 0 .75rem;">Reference 1</p>
+            <div class="apply-grid">
+            <div class="field">
+              <label for="apply-ref1-company">Company Name <span class="req">*</span></label>
+              <input id="apply-ref1-company" name="apply-ref1-company" type="text" required maxlength="200">
+              <p class="apply-error" id="apply-ref1-company-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-ref1-country">Country <span class="req">*</span></label>
+              <input id="apply-ref1-country" name="apply-ref1-country" type="text" required maxlength="120">
+              <p class="apply-error" id="apply-ref1-country-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-ref1-contact">Contact Person <span class="req">*</span></label>
+              <input id="apply-ref1-contact" name="apply-ref1-contact" type="text" required maxlength="200">
+              <p class="apply-error" id="apply-ref1-contact-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-ref1-email">Business Email <span class="req">*</span></label>
+              <input id="apply-ref1-email" name="apply-ref1-email" type="email" required maxlength="254" autocomplete="off">
+              <p class="apply-error" id="apply-ref1-email-error" hidden></p>
+            </div>
+            </div>
+            <p class="admin-form-subhead" style="font-weight:700;margin:1.25rem 0 .75rem;">Reference 2</p>
+            <div class="apply-grid">
+            <div class="field">
+              <label for="apply-ref2-company">Company Name <span class="req">*</span></label>
+              <input id="apply-ref2-company" name="apply-ref2-company" type="text" required maxlength="200">
+              <p class="apply-error" id="apply-ref2-company-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-ref2-country">Country <span class="req">*</span></label>
+              <input id="apply-ref2-country" name="apply-ref2-country" type="text" required maxlength="120">
+              <p class="apply-error" id="apply-ref2-country-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-ref2-contact">Contact Person <span class="req">*</span></label>
+              <input id="apply-ref2-contact" name="apply-ref2-contact" type="text" required maxlength="200">
+              <p class="apply-error" id="apply-ref2-contact-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-ref2-email">Business Email <span class="req">*</span></label>
+              <input id="apply-ref2-email" name="apply-ref2-email" type="email" required maxlength="254" autocomplete="off">
+              <p class="apply-error" id="apply-ref2-email-error" hidden></p>
+            </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="apply-section">
+            <legend>OWNERSHIP &amp; MANAGEMENT INFORMATION</legend>
+            <p class="apply-section-lead">Business Ownership / Key Management Details</p>
+            <p class="admin-form-subhead" style="font-weight:700;margin:0 0 .75rem;">Business Owner 1</p>
+            <div class="apply-grid">
+            <div class="field apply-span-2">
+              <label for="apply-owner1-name">Business Owner's Name <span class="req">*</span></label>
+              <input id="apply-owner1-name" name="apply-owner1-name" type="text" required maxlength="200">
+              <p class="apply-error" id="apply-owner1-name-error" hidden></p>
+            </div>
+            <div class="field apply-span-2">
+              <label for="apply-owner1-contact">Contact number and Email <span class="req">*</span></label>
+              <input id="apply-owner1-contact" name="apply-owner1-contact" type="text" required maxlength="300">
+              <p class="apply-error" id="apply-owner1-contact-error" hidden></p>
+            </div>
+            </div>
+            <p class="admin-form-subhead" style="font-weight:700;margin:1.25rem 0 .75rem;">Business Owner 2</p>
+            <div class="apply-grid">
+            <div class="field apply-span-2">
+              <label for="apply-owner2-name">Business Owner's Name</label>
+              <input id="apply-owner2-name" name="apply-owner2-name" type="text" maxlength="200">
+              <p class="apply-error" id="apply-owner2-name-error" hidden></p>
+            </div>
+            <div class="field apply-span-2">
+              <label for="apply-owner2-contact">Contact number and Email</label>
+              <input id="apply-owner2-contact" name="apply-owner2-contact" type="text" maxlength="300">
+              <p class="apply-error" id="apply-owner2-contact-error" hidden></p>
+            </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="apply-section">
+            <legend>COORDINATOR</legend>
+            <p class="apply-section-lead">Please provide the contact details of the relevant team members who can be contacted regarding your organization's membership.</p>
+            <p class="apply-section-lead">A Coordinator is a mandatory position and will serve as the primary point of contact between your organization and the PU Network team.</p>
+            <p class="admin-form-subhead" style="font-weight:700;margin:0 0 .75rem;">Primary Membership Coordinator</p>
+            <div class="apply-grid">
+            <div class="field">
+              <label for="apply-coord-name">Full Name <span class="req">*</span></label>
+              <input id="apply-coord-name" name="apply-coord-name" type="text" required maxlength="200" autocomplete="name">
+              <p class="apply-error" id="apply-coord-name-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-coord-title">Job Title <span class="req">*</span></label>
+              <input id="apply-coord-title" name="apply-coord-title" type="text" required maxlength="200" autocomplete="organization-title">
+              <p class="apply-error" id="apply-coord-title-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-coord-mobile">Mobile / WhatsApp <span class="req">*</span></label>
+              <input id="apply-coord-mobile" name="apply-coord-mobile" type="text" required maxlength="100" autocomplete="tel">
+              <p class="apply-error" id="apply-coord-mobile-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-coord-email">Business Email <span class="req">*</span></label>
+              <input id="apply-coord-email" name="apply-coord-email" type="email" required maxlength="254" autocomplete="email">
+              <p class="apply-error" id="apply-coord-email-error" hidden></p>
+            </div>
+            </div>
+            <p class="admin-form-subhead" style="font-weight:700;margin:1.25rem 0 .75rem;">Additional PU Representative 1</p>
+            <div class="apply-grid">
+            <div class="field">
+              <label for="apply-rep1-name">Name</label>
+              <input id="apply-rep1-name" name="apply-rep1-name" type="text" maxlength="200">
+              <p class="apply-error" id="apply-rep1-name-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-rep1-title">Title</label>
+              <input id="apply-rep1-title" name="apply-rep1-title" type="text" maxlength="200">
+              <p class="apply-error" id="apply-rep1-title-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-rep1-mobile">Mobile</label>
+              <input id="apply-rep1-mobile" name="apply-rep1-mobile" type="text" maxlength="100" autocomplete="off">
+              <p class="apply-error" id="apply-rep1-mobile-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-rep1-email">Email Address</label>
+              <input id="apply-rep1-email" name="apply-rep1-email" type="email" maxlength="254" autocomplete="off">
+              <p class="apply-error" id="apply-rep1-email-error" hidden></p>
+            </div>
+            </div>
+            <p class="admin-form-subhead" style="font-weight:700;margin:1.25rem 0 .75rem;">Additional PU Representative 2</p>
+            <div class="apply-grid">
+            <div class="field">
+              <label for="apply-rep2-name">Name</label>
+              <input id="apply-rep2-name" name="apply-rep2-name" type="text" maxlength="200">
+              <p class="apply-error" id="apply-rep2-name-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-rep2-title">Title</label>
+              <input id="apply-rep2-title" name="apply-rep2-title" type="text" maxlength="200">
+              <p class="apply-error" id="apply-rep2-title-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-rep2-mobile">Mobile</label>
+              <input id="apply-rep2-mobile" name="apply-rep2-mobile" type="text" maxlength="100" autocomplete="off">
+              <p class="apply-error" id="apply-rep2-mobile-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apply-rep2-email">Email Address</label>
+              <input id="apply-rep2-email" name="apply-rep2-email" type="email" maxlength="254" autocomplete="off">
+              <p class="apply-error" id="apply-rep2-email-error" hidden></p>
+            </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="apply-section">
+            <legend>Membership Terms &amp; Conditions</legend>
+            <div class="apply-terms">
+              <ol>
+                <li><strong>1. Membership Approval</strong> All applications are subject to evaluation and approval by Partners Unlimited (PU). Submission of an application does not guarantee acceptance into the network.</li>
+                <li><strong>2. Membership Fees</strong> All applicable membership fees shall be payable in accordance with the invoices issued by PU. Such fees are non-refundable and non-transferable, unless otherwise expressly agreed in writing by PU.</li>
+                <li><strong>3. Financial Protection Fund</strong> The Financial Protection Fund is a non-refundable fund established to provide eligible members with protection in respect of outstanding freight payments arising from qualifying transactions between PU members, strictly subject to the applicable fund rules, eligibility requirements, limitations and conditions.</li>
+                <li><strong>4. Membership Responsibilities</strong> Members are expected to maintain high standards of professional conduct, business integrity and service reliability, provide accurate and updated company information, and actively support the objectives and activities of the PU network.</li>
+                <li><strong>5. Confidentiality</strong> Members shall maintain the confidentiality of commercially sensitive information, business discussions, customer details and contacts exchanged within the network, except where disclosure is authorised or legally required.</li>
+                <li><strong>6. Membership Renewal</strong> Membership shall automatically renew for successive 12-month periods unless terminated or cancelled in accordance with the applicable membership terms and conditions.</li>
+                <li><strong>7. Suspension &amp; Termination</strong> PU reserves the right to suspend or terminate membership in the event of non-payment, misconduct, misrepresentation, breach of network policies or other circumstances warranting such action under the applicable membership rules.</li>
+                <li><strong>8. Declaration &amp; Acknowledgement</strong> By submitting this application, the applicant confirms that all information and supporting documents provided are true, accurate and complete to the best of their knowledge. The applicant further acknowledges having read, understood and agreed to comply with the applicable PU Membership Terms &amp; Conditions.</li>
+              </ol>
+            </div>
+            <div class="field apply-span-2">
+              <label class="apply-check" for="apply-agree-terms"><input id="apply-agree-terms" name="apply-agree-terms" type="checkbox" required> I have read, understood, and agree to the above Terms &amp; Conditions. <span class="req">*</span></label>
+              <p class="apply-error" id="apply-agree-terms-error" hidden></p>
+            </div>
+          </fieldset>
+
+          <fieldset class="apply-section">
+            <legend>APPLICANT DECLARATION</legend>
+            <div class="apply-declare">
+              <p>I confirm that the information provided in this application is accurate and complete, and that I have read and agree to the applicable PU Membership Terms &amp; Conditions.</p>
+              <p>I acknowledge that PU may process the information submitted for membership evaluation and administration and, if approved, publish authorised company profile details in the PU member directory.</p>
+            </div>
+            <div class="field apply-span-2">
+              <label class="apply-check" for="apply-agree-declaration"><input id="apply-agree-declaration" name="apply-agree-declaration" type="checkbox" required> I confirm the applicant declaration above. <span class="req">*</span></label>
+              <p class="apply-error" id="apply-agree-declaration-error" hidden></p>
+            </div>
+          </fieldset>
+
+          <div id="apply-status" class="apply-status" hidden role="alert"></div>
+          <div class="apply-actions">
+            <button type="submit" class="btn btn-primary" id="apply-submit">Submit application</button>
+          </div>
+        </form>
       </div>
     </div>
   </section>

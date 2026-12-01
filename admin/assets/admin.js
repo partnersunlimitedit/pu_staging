@@ -239,6 +239,208 @@
     return span;
   }
 
+
+  function applicationBadge() {
+    var span = document.createElement('span');
+    span.className = 'admin-badge is-application';
+    span.textContent = 'Application';
+    return span;
+  }
+
+  function isWebsiteApplication(m) {
+    return !!(m && (m.application_received_at || m.application_source === 'website_apply' || m.application_payload));
+  }
+
+  function appendDl(dl, label, value) {
+    if (value == null || value === '' || (Array.isArray(value) && !value.length)) return;
+    var dt = document.createElement('dt');
+    dt.textContent = label;
+    var dd = document.createElement('dd');
+    dd.textContent = Array.isArray(value) ? value.join(', ') : String(value);
+    dl.appendChild(dt);
+    dl.appendChild(dd);
+  }
+
+  function personBlock(title, obj, fields) {
+    if (!obj || typeof obj !== 'object') return null;
+    var has = fields.some(function (f) { return obj[f.key]; });
+    if (!has) return null;
+    var wrap = document.createElement('div');
+    wrap.className = 'admin-application-block';
+    var h = document.createElement('h3');
+    h.textContent = title;
+    wrap.appendChild(h);
+    var dl = document.createElement('dl');
+    dl.className = 'admin-application-dl';
+    fields.forEach(function (f) { appendDl(dl, f.label, obj[f.key]); });
+    wrap.appendChild(dl);
+    return wrap;
+  }
+
+  async function openApplicationFile(path, originalName) {
+    try {
+      var res = await client.storage.from('membership-applications').createSignedUrl(path, 180, {
+        download: originalName || undefined
+      });
+      if (res.error || !res.data || !res.data.signedUrl) {
+        showDetailAlert('Could not open that file. Try again, or check the storage policy on TEST.', 'error');
+        return;
+      }
+      window.open(res.data.signedUrl, '_blank', 'noopener');
+    } catch (err) {
+      showDetailAlert('Could not open that file.', 'error');
+    }
+  }
+
+  function renderApplicationSection(m, isNew) {
+    var card = $('admin-application-card');
+    var body = $('admin-application-body');
+    var meta = $('admin-application-meta');
+    if (!card || !body) return;
+    body.textContent = '';
+    if (meta) meta.textContent = '';
+    if (isNew || !isWebsiteApplication(m)) {
+      card.hidden = true;
+      return;
+    }
+    card.hidden = false;
+    var payload = m.application_payload || {};
+    if (typeof payload === 'string') {
+      try { payload = JSON.parse(payload); } catch (e) { payload = {}; }
+    }
+    var received = m.application_received_at ? fmtDate(m.application_received_at) : '';
+    if (meta) {
+      meta.textContent = (received ? ('Received ' + received + '. ') : '') +
+        'Source: ' + (m.application_source || 'website_apply') +
+        '. New applications stay Pending until you Approve them. Hide also uses Pending, so use this section and the received date to tell them apart.';
+    }
+
+    function block(title) {
+      var wrap = document.createElement('div');
+      wrap.className = 'admin-application-block';
+      var h = document.createElement('h3');
+      h.textContent = title;
+      wrap.appendChild(h);
+      var dl = document.createElement('dl');
+      dl.className = 'admin-application-dl';
+      wrap.appendChild(dl);
+      body.appendChild(wrap);
+      return dl;
+    }
+
+    var company = block('Company data');
+    appendDl(company, 'Registered company name', payload.company_name || m.company_name);
+    appendDl(company, 'Country / Territory', payload.country || m.country);
+    appendDl(company, 'Continent (inferred)', payload.continent || m.continent);
+    appendDl(company, 'Registered business address', payload.registered_address);
+    appendDl(company, 'Main office address', payload.office_address);
+    appendDl(company, 'Company registration number', payload.registration_number);
+    appendDl(company, 'Website', payload.website || m.website);
+
+    var profile = block('Company profile');
+    appendDl(profile, 'Services', payload.services);
+    appendDl(profile, 'Services (other)', payload.services_other);
+    appendDl(profile, 'Licences & affiliations', payload.licenses);
+    appendDl(profile, 'Licences (other)', payload.licenses_other);
+    appendDl(profile, 'Company background', payload.company_background || m.description);
+    appendDl(profile, 'Year of establishment', payload.year_established);
+    appendDl(profile, 'Full-time employees', payload.employee_count);
+    appendDl(profile, 'Branch offices / additional locations', payload.branch_offices);
+    appendDl(profile, 'Membership in other networks', payload.other_networks);
+
+    var r1 = personBlock('Reference 1', payload.reference1, [
+      { key: 'company_name', label: 'Company name' },
+      { key: 'country', label: 'Country' },
+      { key: 'contact_person', label: 'Contact person' },
+      { key: 'email', label: 'Business email' }
+    ]);
+    if (r1) body.appendChild(r1);
+    var r2 = personBlock('Reference 2', payload.reference2, [
+      { key: 'company_name', label: 'Company name' },
+      { key: 'country', label: 'Country' },
+      { key: 'contact_person', label: 'Contact person' },
+      { key: 'email', label: 'Business email' }
+    ]);
+    if (r2) body.appendChild(r2);
+
+    var o1 = personBlock('Business owner 1', payload.owner1, [
+      { key: 'name', label: 'Name' },
+      { key: 'contact', label: 'Contact number and email' }
+    ]);
+    if (o1) body.appendChild(o1);
+    var o2 = personBlock('Business owner 2', payload.owner2, [
+      { key: 'name', label: 'Name' },
+      { key: 'contact', label: 'Contact number and email' }
+    ]);
+    if (o2) body.appendChild(o2);
+
+    var coord = personBlock('Primary membership coordinator', payload.coordinator, [
+      { key: 'full_name', label: 'Full name' },
+      { key: 'job_title', label: 'Job title' },
+      { key: 'mobile', label: 'Mobile / WhatsApp' },
+      { key: 'email', label: 'Business email' }
+    ]);
+    if (coord) body.appendChild(coord);
+    var rep1 = personBlock('Additional PU representative 1', payload.rep1, [
+      { key: 'name', label: 'Name' },
+      { key: 'title', label: 'Title' },
+      { key: 'mobile', label: 'Mobile' },
+      { key: 'email', label: 'Email address' }
+    ]);
+    if (rep1) body.appendChild(rep1);
+    var rep2 = personBlock('Additional PU representative 2', payload.rep2, [
+      { key: 'name', label: 'Name' },
+      { key: 'title', label: 'Title' },
+      { key: 'mobile', label: 'Mobile' },
+      { key: 'email', label: 'Email address' }
+    ]);
+    if (rep2) body.appendChild(rep2);
+
+    var files = Array.isArray(payload.files) ? payload.files : [];
+    var filesWrap = document.createElement('div');
+    filesWrap.className = 'admin-application-block';
+    var fh = document.createElement('h3');
+    fh.textContent = 'Uploaded files';
+    filesWrap.appendChild(fh);
+    if (!files.length) {
+      var empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.textContent = 'No files were attached, or a file upload did not finish. Ask the applicant to email any missing documents to info@.';
+      filesWrap.appendChild(empty);
+    } else {
+      var ul = document.createElement('ul');
+      ul.className = 'admin-application-files';
+      files.forEach(function (f) {
+        var li = document.createElement('li');
+        var label = document.createElement('span');
+        var kind = f && f.kind === 'licenses' ? 'Licences' : 'Logo';
+        var name = (f && f.original_name) || (f && f.path) || 'file';
+        var size = f && f.size ? (' · ' + Math.max(1, Math.round(f.size / 1024)) + ' KB') : '';
+        label.textContent = kind + ': ' + name + size;
+        li.appendChild(label);
+        if (f && f.path) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-outline';
+          btn.textContent = 'Open';
+          btn.addEventListener('click', function () {
+            openApplicationFile(f.path, f.original_name);
+          });
+          li.appendChild(document.createTextNode(' '));
+          li.appendChild(btn);
+        }
+        ul.appendChild(li);
+      });
+      filesWrap.appendChild(ul);
+    }
+    body.appendChild(filesWrap);
+
+    var agree = block('Agreements');
+    appendDl(agree, 'Terms & Conditions', payload.agree_terms ? 'Agreed' : '—');
+    appendDl(agree, 'Applicant declaration', payload.agree_declaration ? 'Confirmed' : '—');
+  }
+
+
   function setBusy(btn, busy, label) {
     if (!btn) return;
     btn.disabled = !!busy;
@@ -504,6 +706,7 @@
         loadMemberLogins(m.id);
       }
     }
+    renderApplicationSection(m, isNew);
   }
 
   function showView(name) {
@@ -580,6 +783,8 @@
   function backToList(preserveFilters) {
     var loginsCard = $('admin-logins-card');
     if (loginsCard) loginsCard.hidden = true;
+    var appCard = $('admin-application-card');
+    if (appCard) appCard.hidden = true;
     showView('list');
     if (history.replaceState) {
       var p = new URLSearchParams();
@@ -651,6 +856,7 @@
       tr.querySelector('.company').textContent = m.company_name || '—';
       tr.querySelector('.loc').textContent = [m.city, m.country].filter(Boolean).join(', ') || '—';
       tr.querySelector('.st').appendChild(statusBadge(m.status));
+      if (isWebsiteApplication(m)) tr.querySelector('.st').appendChild(applicationBadge());
       tr.querySelector('.tier').textContent = m.membership_tier || '—';
       fillExpiryCell(tr.querySelector('.ren'), m);
       tr.querySelector('.upd').textContent = fmtDate(m.updated_at);
@@ -669,6 +875,7 @@
       h.textContent = m.company_name || '—';
       top.appendChild(h);
       top.appendChild(statusBadge(m.status));
+      if (isWebsiteApplication(m)) top.appendChild(applicationBadge());
       li.appendChild(top);
       var meta = document.createElement('div');
       meta.className = 'admin-card-meta';
