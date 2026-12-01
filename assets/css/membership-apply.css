@@ -12,6 +12,9 @@
   margin: 0 auto 1.75rem;
   text-align: center;
 }
+.apply-panel-form > .apply-intro + .apply-intro {
+  margin-top: -1rem;
+}
 
 .apply-form {
   max-width: 52rem;
