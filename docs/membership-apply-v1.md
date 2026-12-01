@@ -5,7 +5,9 @@ Do **not** apply this SQL, bucket, or Edge Function to LIVE (`dopczkttxflbvlizct
 
 ## What shipped
 
-The Google Form button on [membership.html](../membership.html) is replaced with an on-site form that follows the current Partners Unlimited application questions (same section headings, wording, Terms & Conditions, and declarations). The typo “OORDINATOR” is corrected to “COORDINATOR” on the site only.
+The on-site form follows the current Partners Unlimited application questions (same section headings, wording, Terms & Conditions, and declarations). The typo “OORDINATOR” is corrected to “COORDINATOR” on the site only.
+
+The form lives on the public [Apply page](../apply.html). The [Membership page](../membership.html) keeps the dues, country caps, ethics, and other rules, with a Get Started button that opens the Apply page. Home and other Join Us links still go to Membership first, so applicants see the rules before they apply. After a successful submit, the confirmation stays on the Apply page. Bookmarked Membership URLs that pointed at the old in-page form (for example `#membership-apply-form` or an `#apply-…` field) redirect to the Apply page. `#apply` on Membership stays on that page and scrolls to the Get Started panel.
 
 The form is public: no PU login, no Google account, and no invite before applying. Self sign-up stays off. On submit, a **Pending** member is created. No Auth user is created. The company does not appear in the public directory until an admin sets status to **Active**.
 
