@@ -332,3 +332,51 @@
   .email-row { grid-template-columns: 1fr; }
   .email-row-actions { padding-bottom: 0; }
 }
+
+/* Membership applications (admin review) */
+.admin-badge.is-application {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border: 1px solid rgba(124, 58, 237, .25);
+  margin-left: .35rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.admin-application-block {
+  margin: 0 0 1.15rem;
+}
+.admin-application-block h3 {
+  margin: 0 0 .5rem;
+  font-size: 1.02rem;
+}
+.admin-application-dl {
+  display: grid;
+  grid-template-columns: minmax(9rem, 14rem) 1fr;
+  gap: .35rem 1rem;
+  margin: 0;
+}
+.admin-application-dl dt {
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-size: .88rem;
+}
+.admin-application-dl dd {
+  margin: 0;
+  font-size: .92rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .admin-application-dl { grid-template-columns: 1fr; }
+  .admin-application-dl dt { margin-top: .45rem; }
+}
+.admin-application-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .4rem;
+}
+.admin-application-files button {
+  margin-right: .5rem;
+}

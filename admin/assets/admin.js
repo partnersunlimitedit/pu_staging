@@ -239,6 +239,228 @@
     return span;
   }
 
+
+  function applicationBadge() {
+    var span = document.createElement('span');
+    span.className = 'admin-badge is-application';
+    span.textContent = 'Application';
+    return span;
+  }
+
+  function isWebsiteApplication(m) {
+    return !!(m && (m.application_source === 'website_apply' || m.application_received_at || m.application_payload));
+  }
+
+  function isOpenWebsiteApplication(m) {
+    return !!(m && m.application_source === 'website_apply' && m.status === 'pending' && !m.application_decision);
+  }
+
+  function applicationAlert(message, kind) {
+    if ($('apps-detail-alert')) showAlert($('apps-detail-alert'), message, kind);
+    else showDetailAlert(message, kind);
+  }
+
+  function appendDl(dl, label, value) {
+    if (value == null || value === '' || (Array.isArray(value) && !value.length)) return;
+    var dt = document.createElement('dt');
+    dt.textContent = label;
+    var dd = document.createElement('dd');
+    dd.textContent = Array.isArray(value) ? value.join(', ') : String(value);
+    dl.appendChild(dt);
+    dl.appendChild(dd);
+  }
+
+  function personBlock(title, obj, fields) {
+    if (!obj || typeof obj !== 'object') return null;
+    var has = fields.some(function (f) { return obj[f.key]; });
+    if (!has) return null;
+    var wrap = document.createElement('div');
+    wrap.className = 'admin-application-block';
+    var h = document.createElement('h3');
+    h.textContent = title;
+    wrap.appendChild(h);
+    var dl = document.createElement('dl');
+    dl.className = 'admin-application-dl';
+    fields.forEach(function (f) { appendDl(dl, f.label, obj[f.key]); });
+    wrap.appendChild(dl);
+    return wrap;
+  }
+
+  async function openApplicationFile(path, originalName) {
+    try {
+      var res = await client.storage.from('membership-applications').createSignedUrl(path, 180, {
+        download: originalName || undefined
+      });
+      if (res.error || !res.data || !res.data.signedUrl) {
+        applicationAlert('Could not open that file. Try again, or check the storage policy on TEST.', 'error');
+        return;
+      }
+      window.open(res.data.signedUrl, '_blank', 'noopener');
+    } catch (err) {
+      applicationAlert('Could not open that file.', 'error');
+    }
+  }
+
+  function renderApplicationSection(m, isNew, ids) {
+    ids = ids || {};
+    var card = $(ids.card || 'admin-application-card');
+    var body = $(ids.body || 'admin-application-body');
+    var meta = $(ids.meta || 'admin-application-meta');
+    if (!card || !body) return;
+    body.textContent = '';
+    if (meta) meta.textContent = '';
+    if (isNew || !isWebsiteApplication(m)) {
+      card.hidden = true;
+      return;
+    }
+    card.hidden = false;
+    var payload = m.application_payload || {};
+    if (typeof payload === 'string') {
+      try { payload = JSON.parse(payload); } catch (e) { payload = {}; }
+    }
+    var received = m.application_received_at ? fmtDate(m.application_received_at) : '';
+    if (meta) {
+      var decision = m.application_decision ? (' Decision: ' + m.application_decision + '.') : '';
+      meta.textContent = (received ? ('Received ' + received + '. ') : '') +
+        'Source: ' + (m.application_source || 'website_apply') + '.' + decision;
+      if ($('admin-application-card') && m && m.id) {
+        var linkP = document.createElement('p');
+        linkP.className = 'field-note';
+        var link = document.createElement('a');
+        link.href = 'applications.html?id=' + encodeURIComponent(m.id);
+        link.textContent = 'Review on the Applications page';
+        linkP.appendChild(link);
+        meta.appendChild(document.createTextNode(' The Applications page is the primary place to approve or reject website submissions. Hide is not used there, so hidden members stay out of the open queue.'));
+        meta.appendChild(linkP);
+      }
+    }
+
+    function block(title) {
+      var wrap = document.createElement('div');
+      wrap.className = 'admin-application-block';
+      var h = document.createElement('h3');
+      h.textContent = title;
+      wrap.appendChild(h);
+      var dl = document.createElement('dl');
+      dl.className = 'admin-application-dl';
+      wrap.appendChild(dl);
+      body.appendChild(wrap);
+      return dl;
+    }
+
+    var company = block('Company data');
+    appendDl(company, 'Registered company name', payload.company_name || m.company_name);
+    appendDl(company, 'Country / Territory', payload.country || m.country);
+    appendDl(company, 'Continent (inferred)', payload.continent || m.continent);
+    appendDl(company, 'Registered business address', payload.registered_address);
+    appendDl(company, 'Main office address', payload.office_address);
+    appendDl(company, 'Company registration number', payload.registration_number);
+    appendDl(company, 'Website', payload.website || m.website);
+
+    var profile = block('Company profile');
+    appendDl(profile, 'Services', payload.services);
+    appendDl(profile, 'Services (other)', payload.services_other);
+    appendDl(profile, 'Licences & affiliations', payload.licenses);
+    appendDl(profile, 'Licences (other)', payload.licenses_other);
+    appendDl(profile, 'Company background', payload.company_background || m.description);
+    appendDl(profile, 'Year of establishment', payload.year_established);
+    appendDl(profile, 'Full-time employees', payload.employee_count);
+    appendDl(profile, 'Branch offices / additional locations', payload.branch_offices);
+    appendDl(profile, 'Membership in other networks', payload.other_networks);
+
+    var r1 = personBlock('Reference 1', payload.reference1, [
+      { key: 'company_name', label: 'Company name' },
+      { key: 'country', label: 'Country' },
+      { key: 'contact_person', label: 'Contact person' },
+      { key: 'email', label: 'Business email' }
+    ]);
+    if (r1) body.appendChild(r1);
+    var r2 = personBlock('Reference 2', payload.reference2, [
+      { key: 'company_name', label: 'Company name' },
+      { key: 'country', label: 'Country' },
+      { key: 'contact_person', label: 'Contact person' },
+      { key: 'email', label: 'Business email' }
+    ]);
+    if (r2) body.appendChild(r2);
+
+    var o1 = personBlock('Business owner 1', payload.owner1, [
+      { key: 'name', label: 'Name' },
+      { key: 'contact', label: 'Contact number and email' }
+    ]);
+    if (o1) body.appendChild(o1);
+    var o2 = personBlock('Business owner 2', payload.owner2, [
+      { key: 'name', label: 'Name' },
+      { key: 'contact', label: 'Contact number and email' }
+    ]);
+    if (o2) body.appendChild(o2);
+
+    var coord = personBlock('Primary membership coordinator', payload.coordinator, [
+      { key: 'full_name', label: 'Full name' },
+      { key: 'job_title', label: 'Job title' },
+      { key: 'mobile', label: 'Mobile / WhatsApp' },
+      { key: 'email', label: 'Business email' }
+    ]);
+    if (coord) body.appendChild(coord);
+    var rep1 = personBlock('Additional PU representative 1', payload.rep1, [
+      { key: 'name', label: 'Name' },
+      { key: 'title', label: 'Title' },
+      { key: 'mobile', label: 'Mobile' },
+      { key: 'email', label: 'Email address' }
+    ]);
+    if (rep1) body.appendChild(rep1);
+    var rep2 = personBlock('Additional PU representative 2', payload.rep2, [
+      { key: 'name', label: 'Name' },
+      { key: 'title', label: 'Title' },
+      { key: 'mobile', label: 'Mobile' },
+      { key: 'email', label: 'Email address' }
+    ]);
+    if (rep2) body.appendChild(rep2);
+
+    var files = Array.isArray(payload.files) ? payload.files : [];
+    var filesWrap = document.createElement('div');
+    filesWrap.className = 'admin-application-block';
+    var fh = document.createElement('h3');
+    fh.textContent = 'Uploaded files';
+    filesWrap.appendChild(fh);
+    if (!files.length) {
+      var empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.textContent = 'No files were attached, or a file upload did not finish. Ask the applicant to email any missing documents to info@.';
+      filesWrap.appendChild(empty);
+    } else {
+      var ul = document.createElement('ul');
+      ul.className = 'admin-application-files';
+      files.forEach(function (f) {
+        var li = document.createElement('li');
+        var label = document.createElement('span');
+        var kind = f && f.kind === 'licenses' ? 'Licences' : 'Logo';
+        var name = (f && f.original_name) || (f && f.path) || 'file';
+        var size = f && f.size ? (' · ' + Math.max(1, Math.round(f.size / 1024)) + ' KB') : '';
+        label.textContent = kind + ': ' + name + size;
+        li.appendChild(label);
+        if (f && f.path) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-outline';
+          btn.textContent = 'Open';
+          btn.addEventListener('click', function () {
+            openApplicationFile(f.path, f.original_name);
+          });
+          li.appendChild(document.createTextNode(' '));
+          li.appendChild(btn);
+        }
+        ul.appendChild(li);
+      });
+      filesWrap.appendChild(ul);
+    }
+    body.appendChild(filesWrap);
+
+    var agree = block('Agreements');
+    appendDl(agree, 'Terms & Conditions', payload.agree_terms ? 'Agreed' : '—');
+    appendDl(agree, 'Applicant declaration', payload.agree_declaration ? 'Confirmed' : '—');
+  }
+
+
   function setBusy(btn, busy, label) {
     if (!btn) return;
     btn.disabled = !!busy;
@@ -504,6 +726,7 @@
         loadMemberLogins(m.id);
       }
     }
+    renderApplicationSection(m, isNew);
   }
 
   function showView(name) {
@@ -580,6 +803,8 @@
   function backToList(preserveFilters) {
     var loginsCard = $('admin-logins-card');
     if (loginsCard) loginsCard.hidden = true;
+    var appCard = $('admin-application-card');
+    if (appCard) appCard.hidden = true;
     showView('list');
     if (history.replaceState) {
       var p = new URLSearchParams();
@@ -651,6 +876,7 @@
       tr.querySelector('.company').textContent = m.company_name || '—';
       tr.querySelector('.loc').textContent = [m.city, m.country].filter(Boolean).join(', ') || '—';
       tr.querySelector('.st').appendChild(statusBadge(m.status));
+      if (isWebsiteApplication(m)) tr.querySelector('.st').appendChild(applicationBadge());
       tr.querySelector('.tier').textContent = m.membership_tier || '—';
       fillExpiryCell(tr.querySelector('.ren'), m);
       tr.querySelector('.upd').textContent = fmtDate(m.updated_at);
@@ -669,6 +895,7 @@
       h.textContent = m.company_name || '—';
       top.appendChild(h);
       top.appendChild(statusBadge(m.status));
+      if (isWebsiteApplication(m)) top.appendChild(applicationBadge());
       li.appendChild(top);
       var meta = document.createElement('div');
       meta.className = 'admin-card-meta';
@@ -825,7 +1052,22 @@
     }
   }
 
-  function openModal() { $('admin-modal').hidden = false; $('admin-modal-confirm').focus(); }
+  function openModal() {
+    var title = $('admin-modal-title');
+    var body = $('admin-modal-body');
+    var confirm = $('admin-modal-confirm');
+    if (isOpenWebsiteApplication(currentMember)) {
+      if (title) title.textContent = 'Reject this application?';
+      if (body) body.textContent = 'This sets status to removed, not pending (Hide). The application will leave the open Applications queue and will not appear in the public directory.';
+      if (confirm) confirm.textContent = 'Reject application';
+    } else {
+      if (title) title.textContent = 'Remove member?';
+      if (body) body.textContent = 'This sets status to removed. The row is kept (soft delete). The member will not appear on the public directory.';
+      if (confirm) confirm.textContent = 'Remove';
+    }
+    $('admin-modal').hidden = false;
+    if (confirm) confirm.focus();
+  }
   function closeModal() { $('admin-modal').hidden = true; }
 
   async function initMembers() {
@@ -882,7 +1124,6 @@
     });
 
     $('admin-approve-btn').addEventListener('click', async function () {
-      var alertEl = $('admin-detail-alert');
       var id = ($('m-id').value || '').trim();
       if (!id) {
         var ok = await saveMember({ status: 'active' });
@@ -890,8 +1131,15 @@
         return;
       }
       setBusy($('admin-approve-btn'), true, 'Approving…');
-      var args = { p_member_id: Number(id), p_status: 'active' };
-      var res = await client.rpc(RPC.adminUpdateMember, args);
+      var res;
+      if (isOpenWebsiteApplication(currentMember)) {
+        res = await client.rpc(RPC.adminReviewApplication, {
+          p_member_id: Number(id),
+          p_decision: 'approved'
+        });
+      } else {
+        res = await client.rpc(RPC.adminUpdateMember, { p_member_id: Number(id), p_status: 'active' });
+      }
       setBusy($('admin-approve-btn'), false, 'Approve');
       if (res.error) {
         showDetailAlert(friendlyError(res.error, 'Could not approve member.'), 'error');
@@ -900,7 +1148,12 @@
       var row = res.data;
       if (Array.isArray(row)) row = row[0];
       if (row) { upsertCache(row); fillForm(row, false); }
-      showDetailAlert('Member approved (status = active).', 'ok');
+      showDetailAlert(
+        isWebsiteApplication(row || currentMember)
+          ? 'Application approved (status = active). Invite login was not sent — that remains a later step.'
+          : 'Member approved (status = active).',
+        'ok'
+      );
       syncApproveButton();
     });
 
@@ -927,13 +1180,21 @@
     });
     $('admin-modal-confirm').addEventListener('click', async function () {
       closeModal();
-      var alertEl = $('admin-detail-alert');
       var id = ($('m-id').value || '').trim();
       if (!id) return;
-      var res = await client.rpc(RPC.adminRemoveMember, {
-        p_member_id: Number(id),
-        p_note: 'Removed via admin portal'
-      });
+      var res;
+      if (isOpenWebsiteApplication(currentMember)) {
+        res = await client.rpc(RPC.adminReviewApplication, {
+          p_member_id: Number(id),
+          p_decision: 'rejected',
+          p_note: 'Rejected from the member record'
+        });
+      } else {
+        res = await client.rpc(RPC.adminRemoveMember, {
+          p_member_id: Number(id),
+          p_note: 'Removed via admin portal'
+        });
+      }
       if (res.error) {
         showDetailAlert(friendlyError(res.error, 'Could not remove member.'), 'error');
         return;
@@ -941,7 +1202,12 @@
       var row = res.data;
       if (Array.isArray(row)) row = row[0];
       if (row) { upsertCache(row); fillForm(row, false); }
-      showDetailAlert('Member removed (soft delete; status = removed).', 'ok');
+      showDetailAlert(
+        isWebsiteApplication(row || currentMember) && (row && row.application_decision === 'rejected')
+          ? 'Application rejected (status = removed). It is no longer in the open Applications queue.'
+          : 'Member removed (soft delete; status = removed).',
+        'ok'
+      );
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !$('admin-modal').hidden) closeModal();
@@ -2011,7 +2277,351 @@
     await loadEditRequests();
   }
 
+
+  /* ---------- membership applications ---------- */
+  var appsCache = [];
+  var currentApplication = null;
+  var appsFilter = 'open';
+  var appsRejectPending = false;
+
+  function appsIds() {
+    return {
+      card: 'apps-application-card',
+      body: 'apps-application-body',
+      meta: 'apps-application-meta'
+    };
+  }
+
+  function receivedAt(m) {
+    if (!m) return 0;
+    var t = Date.parse(m.application_received_at || m.created_at || '');
+    return isNaN(t) ? 0 : t;
+  }
+
+  function filteredApplications() {
+    var rows = appsCache.filter(function (m) {
+      return m && m.application_source === 'website_apply';
+    });
+    if (appsFilter === 'open') {
+      rows = rows.filter(isOpenWebsiteApplication);
+    } else if (appsFilter === 'approved') {
+      rows = rows.filter(function (m) { return m.application_decision === 'approved'; });
+    } else if (appsFilter === 'rejected') {
+      rows = rows.filter(function (m) { return m.application_decision === 'rejected'; });
+    }
+    rows.sort(function (a, b) {
+      var d = receivedAt(b) - receivedAt(a);
+      if (d) return d;
+      return Number(b.id) - Number(a.id);
+    });
+    return rows;
+  }
+
+  function coordinatorLabel(m) {
+    var payload = m && m.application_payload;
+    if (typeof payload === 'string') {
+      try { payload = JSON.parse(payload); } catch (e) { payload = {}; }
+    }
+    var coord = payload && payload.coordinator;
+    return (coord && (coord.full_name || coord.email)) || m.contact_person || m.email || '—';
+  }
+
+  function decisionBadge(m) {
+    if (m && m.application_decision === 'approved') {
+      var s = document.createElement('span');
+      s.className = 'admin-badge is-active';
+      s.textContent = 'approved';
+      return s;
+    }
+    if (m && m.application_decision === 'rejected') {
+      var s2 = document.createElement('span');
+      s2.className = 'admin-badge is-removed';
+      s2.textContent = 'rejected';
+      return s2;
+    }
+    var open = document.createElement('span');
+    open.className = 'admin-badge is-application';
+    open.textContent = 'Awaiting review';
+    return open;
+  }
+
+  function setAppsListState(which) {
+    $('apps-loading').hidden = which !== 'loading';
+    $('apps-empty').hidden = which !== 'empty';
+    $('apps-error').hidden = which !== 'error';
+    var showRows = which === 'grid';
+    var isNarrow = window.matchMedia('(max-width: 900px)').matches;
+    if (showRows) {
+      $('apps-table-wrap').hidden = isNarrow;
+      $('apps-cards').hidden = !isNarrow;
+    } else {
+      $('apps-table-wrap').hidden = true;
+      $('apps-cards').hidden = true;
+    }
+  }
+
+  function renderApplicationsList() {
+    var rows = filteredApplications();
+    var tbody = $('apps-table-body');
+    var cards = $('apps-cards');
+    tbody.innerHTML = '';
+    cards.innerHTML = '';
+
+    var noun = appsFilter === 'open' ? 'open application' : 'application';
+    $('apps-count').textContent = rows.length
+      ? (rows.length + ' ' + noun + (rows.length === 1 ? '' : 's'))
+      : 'No applications';
+
+    var emptyMsg = $('apps-empty-msg');
+    if (emptyMsg) {
+      emptyMsg.textContent = appsFilter === 'open'
+        ? 'When a company applies on the Membership page, it will appear here for review. Hidden members are not listed here.'
+        : 'No website applications in this view.';
+    }
+
+    if (!rows.length) {
+      setAppsListState('empty');
+      return;
+    }
+
+    rows.forEach(function (m) {
+      var tr = document.createElement('tr');
+      tr.tabIndex = 0;
+      tr.setAttribute('data-id', m.id);
+      tr.innerHTML = '<td class="company"></td><td class="loc"></td><td class="coord"></td><td class="rec"></td><td class="st"></td>';
+      tr.querySelector('.company').textContent = m.company_name || '—';
+      tr.querySelector('.loc').textContent = m.country || '—';
+      tr.querySelector('.coord').textContent = coordinatorLabel(m);
+      tr.querySelector('.rec').textContent = m.application_received_at ? fmtDate(m.application_received_at) : '—';
+      tr.querySelector('.st').appendChild(decisionBadge(m));
+      tr.addEventListener('click', function () { openApplication(m.id); });
+      tr.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openApplication(m.id); }
+      });
+      tbody.appendChild(tr);
+
+      var li = document.createElement('li');
+      li.className = 'admin-card';
+      li.tabIndex = 0;
+      var top = document.createElement('div');
+      top.className = 'admin-card-top';
+      var h = document.createElement('h3');
+      h.textContent = m.company_name || '—';
+      top.appendChild(h);
+      top.appendChild(decisionBadge(m));
+      li.appendChild(top);
+      var meta = document.createElement('div');
+      meta.className = 'admin-card-meta';
+      var loc = document.createElement('div');
+      loc.textContent = [m.country, m.application_received_at ? ('Received ' + fmtDate(m.application_received_at)) : '']
+        .filter(Boolean).join(' · ') || 'Website application';
+      meta.appendChild(loc);
+      li.appendChild(meta);
+      li.addEventListener('click', function () { openApplication(m.id); });
+      li.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openApplication(m.id); }
+      });
+      cards.appendChild(li);
+    });
+    setAppsListState('grid');
+  }
+
+  function showAppsView(name) {
+    $('apps-list-view').hidden = name !== 'list';
+    $('apps-detail-view').hidden = name !== 'detail';
+  }
+
+  function updateAppsFollowup(m) {
+    var actions = $('apps-actions');
+    var follow = $('apps-followup');
+    var linkWrap = $('apps-member-link-wrap');
+    var link = $('apps-member-link');
+    if (link && m && m.id) {
+      link.href = 'members.html?id=' + encodeURIComponent(m.id);
+      if (linkWrap) linkWrap.hidden = false;
+    }
+    if (isOpenWebsiteApplication(m)) {
+      if (actions) actions.hidden = false;
+      if (follow) follow.hidden = true;
+      return;
+    }
+    if (actions) actions.hidden = true;
+    if (follow) {
+      if (m && m.application_decision === 'approved') {
+        follow.hidden = false;
+        follow.textContent = 'This application has been approved. The company is Active and can appear in the public directory. Invite login is a separate later step and was not sent. Use Members to invite them when you are ready.';
+      } else if (m && m.application_decision === 'rejected') {
+        follow.hidden = false;
+        follow.textContent = 'This application was rejected (status = removed). It is not in the open queue and will not appear in the public directory.';
+      } else {
+        follow.hidden = true;
+      }
+    }
+  }
+
+  function showApplication(m) {
+    currentApplication = m ? Object.assign({}, m) : null;
+    $('apps-detail-title').textContent = (m && m.company_name) ? m.company_name : 'Application';
+    renderApplicationSection(m, false, appsIds());
+    updateAppsFollowup(m);
+    showAlert($('apps-detail-alert'), '', null);
+  }
+
+  async function openApplication(id) {
+    showAppsView('detail');
+    showAlert($('apps-detail-alert'), 'Loading…', 'info');
+    var res = await client.rpc(RPC.adminGetMember, { p_member_id: Number(id) });
+    if (res.error) {
+      showAlert($('apps-detail-alert'), friendlyError(res.error, 'Could not load this application.'), 'error');
+      var cached = appsCache.find(function (row) { return String(row.id) === String(id); });
+      if (cached) showApplication(cached);
+      return;
+    }
+    var row = res.data;
+    if (Array.isArray(row)) row = row[0];
+    if (!row) {
+      showAlert($('apps-detail-alert'), 'Application not found.', 'error');
+      return;
+    }
+    var idx = appsCache.findIndex(function (r) { return String(r.id) === String(row.id); });
+    if (idx >= 0) appsCache[idx] = row;
+    else appsCache.push(row);
+    showApplication(row);
+    if (history.replaceState) {
+      history.replaceState(null, '', 'applications.html?id=' + encodeURIComponent(id));
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function backToAppsList() {
+    currentApplication = null;
+    showAppsView('list');
+    if (history.replaceState) {
+      var p = new URLSearchParams();
+      if (appsFilter && appsFilter !== 'open') p.set('show', appsFilter);
+      var qs = p.toString();
+      history.replaceState(null, '', 'applications.html' + (qs ? '?' + qs : ''));
+    }
+  }
+
+  async function loadApplications() {
+    setAppsListState('loading');
+    $('apps-count').textContent = 'Loading…';
+    showAlert($('apps-alert'), '', null);
+    var res = await PUAuth.adminListMembers(client);
+    if (res.error) {
+      appsCache = [];
+      $('apps-error-msg').textContent = friendlyError(
+        res.error,
+        'Could not load applications via admin_list_members.'
+      );
+      setAppsListState('error');
+      return;
+    }
+    var rows = res.data;
+    appsCache = Array.isArray(rows) ? rows : [];
+    renderApplicationsList();
+  }
+
+  async function decideApplication(decision, note) {
+    var m = currentApplication;
+    if (!m || !m.id) return;
+    if (!isOpenWebsiteApplication(m)) return;
+    var approveBtn = $('apps-approve-btn');
+    var rejectBtn = $('apps-reject-btn');
+    if (decision === 'approved') setBusy(approveBtn, true, 'Approving…');
+    if (decision === 'rejected') setBusy(rejectBtn, true, 'Rejecting…');
+    var res = await client.rpc(RPC.adminReviewApplication, {
+      p_member_id: Number(m.id),
+      p_decision: decision,
+      p_note: note || null
+    });
+    if (decision === 'approved') setBusy(approveBtn, false, 'Approve');
+    if (decision === 'rejected') setBusy(rejectBtn, false, 'Reject');
+    if (res.error) {
+      showAlert($('apps-detail-alert'), friendlyError(res.error, 'Could not update this application.'), 'error');
+      return;
+    }
+    var row = res.data;
+    if (Array.isArray(row)) row = row[0];
+    if (row) {
+      var idx = appsCache.findIndex(function (r) { return String(r.id) === String(row.id); });
+      if (idx >= 0) appsCache[idx] = row;
+      showApplication(row);
+    }
+    if (decision === 'approved') {
+      showAlert($('apps-detail-alert'), 'Application approved. The company is now Active. Invite login was not sent — use Members when you are ready to invite them.', 'ok');
+    } else {
+      showAlert($('apps-detail-alert'), 'Application rejected (status = removed). It has left the open queue.', 'ok');
+    }
+  }
+
+  function openAppsRejectModal() {
+    appsRejectPending = true;
+    $('apps-reject-reason').value = '';
+    $('apps-reject-modal').hidden = false;
+    $('apps-reject-confirm').focus();
+  }
+
+  function closeAppsRejectModal() {
+    appsRejectPending = false;
+    $('apps-reject-modal').hidden = true;
+  }
+
+  async function initApplications() {
+    var gate = $('admin-gate');
+    if (gate) gate.hidden = false;
+    var auth = await requireAdmin();
+    if (gate) gate.hidden = true;
+    if (!auth) return;
+
+    $('admin-signout-btn').addEventListener('click', signOut);
+    $('apps-retry').addEventListener('click', loadApplications);
+    $('apps-filter').addEventListener('change', function () {
+      appsFilter = $('apps-filter').value || 'open';
+      renderApplicationsList();
+    });
+    $('apps-back-btn').addEventListener('click', function () {
+      backToAppsList();
+      renderApplicationsList();
+    });
+    $('apps-approve-btn').addEventListener('click', function () {
+      decideApplication('approved');
+    });
+    $('apps-reject-btn').addEventListener('click', openAppsRejectModal);
+    $('apps-reject-modal').querySelectorAll('[data-apps-reject-close]').forEach(function (el) {
+      el.addEventListener('click', closeAppsRejectModal);
+    });
+    $('apps-reject-confirm').addEventListener('click', function () {
+      var reason = ($('apps-reject-reason').value || '').trim();
+      closeAppsRejectModal();
+      decideApplication('rejected', reason || null);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !$('apps-reject-modal').hidden) closeAppsRejectModal();
+    });
+    window.addEventListener('resize', function () {
+      if (!$('apps-list-view').hidden && appsCache.length) renderApplicationsList();
+    });
+
+    var params = new URLSearchParams(location.search);
+    if (params.get('show')) {
+      var show = params.get('show');
+      if (show === 'open' || show === 'approved' || show === 'rejected' || show === 'all') {
+        appsFilter = show;
+        $('apps-filter').value = show;
+      }
+    }
+    await loadApplications();
+    if (params.get('id')) {
+      await openApplication(params.get('id'));
+    } else {
+      showAppsView('list');
+    }
+  }
+
   if (page === 'members') initMembers();
   else if (page === 'admins') initAdmins();
   else if (page === 'pending-edits') initPendingEdits();
+  else if (page === 'applications') initApplications();
 })();

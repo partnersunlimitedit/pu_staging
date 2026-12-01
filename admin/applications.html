@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Applications — Admin — Partners Unlimited</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Review and approve membership applications submitted on the website.">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="../assets/css/portal.css">
+<link rel="stylesheet" href="assets/admin.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/js/main.js" defer></script>
+<script src="../assets/js/pu-auth.js" defer></script>
+<script src="../assets/js/member-emails.js" defer></script>
+<script src="assets/admin.js" defer></script>
+</head>
+<body class="admin-body" data-pu-root="../" data-admin-page="applications">
+
+<header class="admin-bar">
+  <div class="container admin-bar-inner">
+    <a class="admin-brand" href="members.html" title="Admin">
+      <img src="../assets/img/logo.png" alt="Partners Unlimited" width="120" height="75">
+      <span>Admin</span>
+    </a>
+    <nav class="admin-nav" aria-label="Admin">
+      <a href="members.html" data-admin-nav="list">Members</a>
+      <a href="applications.html" class="is-active" data-admin-nav="applications">Applications</a>
+      <a href="agm.html" data-admin-nav="agm">AGM</a>
+      <a href="pending-edits.html" data-admin-nav="edits">Pending edits</a>
+      <a href="admins.html" data-admin-nav="admins" hidden>Admins</a>
+      <a href="../directory.html">Directory</a>
+      <a href="../member/index.html" id="admin-my-company" hidden>My company</a>
+      <button type="button" class="btn btn-primary admin-nav-btn" id="admin-signout-btn">Sign out</button>
+    </nav>
+  </div>
+</header>
+
+<main class="admin-main">
+  <div class="container admin-shell">
+    <div id="admin-gate" class="admin-state" hidden>
+      <div class="dir-spinner" aria-hidden="true"></div>
+      <p class="dir-state-title">Checking access…</p>
+    </div>
+
+    <section id="apps-list-view">
+      <div class="admin-page-head">
+        <div>
+          <p class="eyebrow">Admin</p>
+          <h1 class="section-title" style="margin-bottom:.35rem;">Membership applications</h1>
+          <p class="muted" id="apps-count">Loading…</p>
+        </div>
+        <div class="field" style="min-width:14rem;">
+          <label for="apps-filter">Show</label>
+          <select id="apps-filter">
+            <option value="open" selected>Open (awaiting review)</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="all">All website applications</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="muted" style="margin-top:-.5rem;margin-bottom:1.25rem;">Applications submitted on the website. This list is separate from the Members directory and from companies hidden back to Pending. Approve sets the company Active. Reject sets it to Removed — do not use Hide here. Invite login stays a later step and is not sent when you approve.</p>
+
+      <div id="apps-alert" class="admin-alert" hidden role="alert"></div>
+
+      <div id="apps-loading" class="admin-state" hidden>
+        <div class="dir-spinner" aria-hidden="true"></div>
+        <p>Loading applications…</p>
+      </div>
+      <div id="apps-empty" class="admin-state admin-state-msg" hidden>
+        <p class="dir-state-title">No applications</p>
+        <p class="muted" id="apps-empty-msg">When a company applies on the Membership page, it will appear here for review.</p>
+      </div>
+      <div id="apps-error" class="admin-state admin-state-msg" hidden role="alert">
+        <p class="dir-state-title">Could not load applications</p>
+        <p class="muted" id="apps-error-msg"></p>
+        <button type="button" class="btn btn-outline" id="apps-retry">Retry</button>
+      </div>
+
+      <div class="admin-table-wrap" id="apps-table-wrap" hidden>
+        <table class="admin-table" aria-label="Membership applications">
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>Country</th>
+              <th>Coordinator</th>
+              <th>Received</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="apps-table-body"></tbody>
+        </table>
+      </div>
+      <ul class="admin-cards" id="apps-cards" hidden></ul>
+    </section>
+
+    <section id="apps-detail-view" class="admin-view" hidden>
+      <div class="admin-page-head admin-detail-head">
+        <button type="button" class="btn btn-outline" id="apps-back-btn">← Back to list</button>
+        <div>
+          <p class="eyebrow">Membership application</p>
+          <h1 class="section-title" id="apps-detail-title" style="margin-bottom:.35rem;">Application</h1>
+        </div>
+      </div>
+
+      <div id="apps-detail-alert" class="admin-alert" hidden role="alert"></div>
+
+      <section class="form-card admin-form" id="apps-application-card">
+        <p class="field-note muted" id="apps-application-meta"></p>
+        <div id="apps-application-body"></div>
+        <div class="apps-actions" id="apps-actions" hidden>
+          <button type="button" class="btn btn-primary" id="apps-approve-btn">Approve</button>
+          <button type="button" class="btn admin-btn-danger" id="apps-reject-btn">Reject</button>
+        </div>
+        <p class="apps-approved-note" id="apps-followup" hidden></p>
+        <p class="field-note muted" id="apps-member-link-wrap" hidden>
+          <a id="apps-member-link" href="members.html">Open this company in Members</a>
+        </p>
+      </section>
+    </section>
+  </div>
+</main>
+
+<div id="apps-reject-modal" class="admin-modal" hidden>
+  <div class="admin-modal-backdrop" data-apps-reject-close></div>
+  <div class="admin-modal-dialog form-card" role="dialog" aria-modal="true" aria-labelledby="apps-reject-title">
+    <h2 id="apps-reject-title" class="section-title" style="font-size:1.25rem;">Reject this application?</h2>
+    <p class="muted">This sets the company to Removed, not Hide. It leaves the open applications list and will not appear in the public directory. Hidden members are not mixed back in with new applications.</p>
+    <div class="field" style="margin-top:1rem;">
+      <label for="apps-reject-reason">Reason <span class="field-hint">(optional, admin notes only — nothing is emailed)</span></label>
+      <textarea id="apps-reject-reason" rows="3" maxlength="1000"></textarea>
+    </div>
+    <div class="admin-modal-actions">
+      <button type="button" class="btn btn-outline" data-apps-reject-close>Cancel</button>
+      <button type="button" class="btn admin-btn-danger" id="apps-reject-confirm">Reject application</button>
+    </div>
+  </div>
+</div>
+
+<footer class="admin-footer">
+  <div class="container"><p>Partners Unlimited — admin portal (staging)</p></div>
+</footer>
+
+</body>
+</html>

@@ -32,6 +32,7 @@
     </a>
     <nav class="admin-nav" aria-label="Admin">
       <a href="members.html" class="is-active" data-admin-nav="list">Members</a>
+      <a href="applications.html" data-admin-nav="applications">Applications</a>
       <a href="agm.html" data-admin-nav="agm">AGM</a>
       <a href="pending-edits.html" data-admin-nav="edits">Pending edits</a>
       <a href="admins.html" data-admin-nav="admins" hidden>Admins</a>
@@ -67,6 +68,10 @@
       </div>
 
       <div class="admin-dash" aria-label="Admin dashboard">
+        <a class="admin-dash-card" href="applications.html">
+          <h2>Applications</h2>
+          <p class="muted">Review and approve membership applications from the website form.</p>
+        </a>
         <a class="admin-dash-card" href="agm.html">
           <h2>AGM meetings</h2>
           <p class="muted">Add and edit Annual General Meetings.</p>
@@ -167,6 +172,13 @@
           <h1 class="section-title" id="admin-detail-title" style="margin-bottom:.35rem;">Member</h1>
         </div>
       </div>
+
+      <section class="form-card admin-form" id="admin-application-card" hidden style="margin-bottom:1.5rem;">
+        <h2 class="section-title" style="font-size:1.15rem;">Membership application</h2>
+        <p class="muted" style="margin-top:-0.4rem;margin-bottom:1rem;font-size:.9rem;">Submitted through the public Apply form. Ownership, references, registration number, licences and uploaded files are for admins only. They are not shown on the public directory. The editable form below still holds the fields that map onto the member record.</p>
+        <p class="field-note muted" id="admin-application-meta"></p>
+        <div id="admin-application-body"></div>
+      </section>
 
       <form id="admin-member-form" class="form-card admin-form" novalidate>
         <input type="hidden" id="m-id" name="id" value="">

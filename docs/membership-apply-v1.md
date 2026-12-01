@@ -1,0 +1,72 @@
+# Public membership Apply form (v1) — TEST only
+
+Applied only to TEST project **pu2** (`vcugotjdsurpbntuxgcf`, ap-southeast-2).
+Do **not** apply this SQL, bucket, or Edge Function to LIVE (`dopczkttxflbvlizctrl`).
+
+## What shipped
+
+The Google Form button on [membership.html](../membership.html) is replaced with an on-site form that follows the current Partners Unlimited application questions (same section headings, wording, Terms & Conditions, and declarations). The typo “OORDINATOR” is corrected to “COORDINATOR” on the site only.
+
+The form is public: no PU login, no Google account, and no invite before applying. Self sign-up stays off. On submit, a **Pending** member is created. No Auth user is created. The company does not appear in the public directory until an admin sets status to **Active**.
+
+## Public apply path
+
+The browser never calls `admin_insert_member`. It posts to the `apply-membership` Edge Function with the existing staging publishable/anon key only.
+
+That function (JWT verification off, because applicants are not signed in) uses the service role — stored in the Edge Function environment, not in the repo — to call:
+
+- `public.svc_apply_for_membership(payload, ip, user_agent)`
+- `public.svc_apply_prepare_upload(...)` / `public.svc_apply_commit_file(...)` for files
+
+Those RPCs are **revoked** from `anon` and `authenticated` and granted only to `service_role`. They can only insert `status = 'pending'`. They cannot set Active or Removed, and they do not return other members’ rows. A honeypot field is ignored (the function pretends success and inserts nothing). Rate limits: 8 successful-or-duplicate submits per IP per hour, 3 per coordinator email per day, 60 globally per hour.
+
+## Field mapping and visibility
+
+| Form field | Stored as | Visibility |
+|---|---|---|
+| Registered Company Name | `members.company_name` | Public once Active |
+| Country / Territory | `members.country` | Public once Active |
+| Continent (inferred from country) | `members.continent` | Public once Active |
+| Company Website | `members.website` | Public once Active |
+| Company Background | `members.description` | Public once Active |
+| Registered / main office address | `members.address` (main office if given, otherwise registered). Both addresses stay in `application_payload`. | Signed-in members / admins (existing booklet address). **Not** in the public/anon column grants. |
+| Primary coordinator | `contact_person`, `email` (and the email-sync trigger writes a Main `member_emails` row), plus `network_name` / `network_email` / `network_phone` | Signed-in members / admins. **Not** public/anon. |
+| Additional representatives, owners, references, registration number, licences, other networks, services (for now), employee/year/branch text, uploads | `application_payload` jsonb | **Admins only.** These columns are revoked from `anon` and `authenticated`. |
+
+Ownership is **not** copied into principal/booklet fields. Country caps are not auto-enforced; the form never auto-rejects on member count.
+
+New applications are marked with `application_source = 'website_apply'`, `application_received_at`, and a notes line `Application received [date] (Asia/Hong_Kong) via the website Apply form.` Hide also sets status to Pending, so admins should use the Application badge / this received date, not status alone.
+
+If the same company name + country already exists as Active or Pending, no second member is created. A note is appended on the existing row, and the applicant is asked to email info@partnersunlimited.net. Removed members do not block a new application.
+
+## Required vs optional (Google Form required flags were not listed)
+
+**Required:** Registered Company Name; Country/Territory; Registered Business Address; Company Registration Number; both international references (all four fields each, because the form asks for two partners); Business Owner 1 name and “Contact number and Email”; Primary Membership Coordinator (name, job title, mobile/WhatsApp, business email); both agreement checkboxes.
+
+**Optional:** logo and licence uploads; Main Office Address (if different); website; services and licences (including Other); company background; year established, employee count, branches; other-network memberships; Business Owner 2; additional PU representatives.
+
+## Files
+
+Private Storage bucket `membership-applications` on TEST (not public, 10 MB, JPEG/PNG/WebP/GIF/PDF only). After a successful submit the Edge Function issues a short-lived signed upload URL. Paths are `{member_id}/{logo|licenses}/{uuid}.ext` — not guessable from a company name. Admins can open files from the member detail page via a short-lived signed download URL (`is_admin()` storage SELECT policy). Anon cannot list the bucket or read objects.
+
+If a file upload fails partway, the Pending member remains (it is not public) and the applicant is asked to email remaining files to info@partnersunlimited.net.
+
+## Email
+
+No emails are sent by this work (not to the applicant, not to info@). There is a TODO in the SQL and Edge Function to notify info@ later.
+
+## Admin review
+
+The primary review place is the admin **Applications** page (`admin/applications.html`, nav label **Applications**). It lists website applications (`application_source = 'website_apply'`), newest first, with a default **Open (awaiting review)** filter: Pending, no `application_decision` yet. That keeps ordinary members and companies hidden back to Pending out of the queue.
+
+Opening an application shows the full submission, including uploads that only an admin can open. **Approve** calls `admin_review_application(..., 'approved')`, which sets status to Active and records the decision. **Reject** asks for confirmation, then calls the same RPC with `'rejected'` (status = Removed). Hide is not used. Invite login is not sent on approve.
+
+The Members list still shows an Application badge, and the member detail has a shortcut to the Applications page. Approving or removing an open application from the member record uses the same review RPC so the decision is recorded.
+
+## Admin review RPC (TEST)
+
+Migration `membership_apply_v1_2_admin_review` adds `application_decision` / `application_decided_at` (revoked from anon/authenticated) and `admin_review_application`. No email is sent. No Auth user is created.
+
+## LIVE
+
+LIVE was not touched. Schema, bucket, and function must be reviewed and applied there separately at go-live, after this is proven on staging.

@@ -634,3 +634,77 @@
   margin-top: 1rem;
 }
 .admin-modal-form .admin-modal-actions { margin-top: .15rem; }
+
+/* Membership applications */
+.admin-badge.is-application {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border: 1px solid rgba(124, 58, 237, .25);
+  margin-left: .35rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.admin-application-block {
+  margin: 0 0 1.15rem;
+}
+.admin-application-block h3 {
+  margin: 0 0 .5rem;
+  font-size: 1.02rem;
+}
+.admin-application-dl {
+  display: grid;
+  grid-template-columns: minmax(9rem, 14rem) 1fr;
+  gap: .35rem 1rem;
+  margin: 0;
+}
+.admin-application-dl dt {
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-size: .88rem;
+}
+.admin-application-dl dd {
+  margin: 0;
+  font-size: .92rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .admin-application-dl { grid-template-columns: 1fr; }
+  .admin-application-dl dt { margin-top: .45rem; }
+}
+.admin-application-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .4rem;
+}
+.admin-application-files button {
+  margin-right: .5rem;
+}
+
+.apps-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  align-items: center;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line-soft);
+}
+.apps-approved-note {
+  margin: 1rem 0 0;
+  padding: .85rem 1.1rem;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  border: 1px solid rgba(124, 58, 237, .18);
+  color: var(--ink);
+  font-size: .93rem;
+}
+.apps-row-link {
+  color: inherit;
+  text-decoration: none;
+}
+.apps-row-link:hover .company {
+  text-decoration: underline;
+}
