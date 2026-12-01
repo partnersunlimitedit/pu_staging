@@ -29,3 +29,9 @@ Run on TEST pu2 (`vcugotjdsurpbntuxgcf`) after applying `membership_apply_v1` an
 
 - New `svc_*` functions do not appear in the anon/authenticated SECURITY DEFINER executable warnings (EXECUTE is revoked from those roles).
 - `private.membership_apply_events` and `private.membership_apply_uploads` have RLS enabled and no policies, by design (INFO). They are not in the Data API schema.
+
+## Admin Applications page (v1.2)
+
+- Migration `membership_apply_v1_2_admin_review` applied on TEST only.
+- Member **114** (`TEST Apply Form — delete me`) remains Pending with no decision, so it should appear in the open Applications queue after this PR is merged (GitHub Pages serves `main`).
+- `anon` cannot EXECUTE `admin_review_application` and cannot SELECT `application_decision`.

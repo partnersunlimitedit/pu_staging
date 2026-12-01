@@ -57,7 +57,15 @@ No emails are sent by this work (not to the applicant, not to info@). There is a
 
 ## Admin review
 
-When `application_payload` / `application_received_at` is present, the existing admin member detail page shows a read-only **Membership application** section with the full submission, including references, ownership, coordinator, additional reps, and files. Approve and Invite login are unchanged.
+The primary review place is the admin **Applications** page (`admin/applications.html`, nav label **Applications**). It lists website applications (`application_source = 'website_apply'`), newest first, with a default **Open (awaiting review)** filter: Pending, no `application_decision` yet. That keeps ordinary members and companies hidden back to Pending out of the queue.
+
+Opening an application shows the full submission, including uploads that only an admin can open. **Approve** calls `admin_review_application(..., 'approved')`, which sets status to Active and records the decision. **Reject** asks for confirmation, then calls the same RPC with `'rejected'` (status = Removed). Hide is not used. Invite login is not sent on approve.
+
+The Members list still shows an Application badge, and the member detail has a shortcut to the Applications page. Approving or removing an open application from the member record uses the same review RPC so the decision is recorded.
+
+## Admin review RPC (TEST)
+
+Migration `membership_apply_v1_2_admin_review` adds `application_decision` / `application_decided_at` (revoked from anon/authenticated) and `admin_review_application`. No email is sent. No Auth user is created.
 
 ## LIVE
 

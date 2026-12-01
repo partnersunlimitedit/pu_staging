@@ -21,6 +21,7 @@
       adminSetMemberEmails: 'admin_set_member_emails',
       adminHideMember: 'admin_hide_member',
       adminRemoveMember: 'admin_remove_member',
+      adminReviewApplication: 'admin_review_application',
       // Admin users / roles
       adminListUsers: 'admin_list_users',
       adminSetAdmin: 'admin_set_admin',
@@ -63,6 +64,7 @@
       adminMembers: 'admin/members.html',
       admins: 'admin/admins.html',
       pendingEdits: 'admin/pending-edits.html',
+      adminApplications: 'admin/applications.html',
       adminAgm: 'admin/agm.html'
     }
   };
