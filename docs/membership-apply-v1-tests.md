@@ -35,3 +35,17 @@ Run on TEST pu2 (`vcugotjdsurpbntuxgcf`) after applying `membership_apply_v1` an
 - Migration `membership_apply_v1_2_admin_review` applied on TEST only.
 - Member **114** (`TEST Apply Form — delete me`) remains Pending with no decision, so it should appear in the open Applications queue after this PR is merged (GitHub Pages serves `main`).
 - `anon` cannot EXECUTE `admin_review_application` and cannot SELECT `application_decision`.
+
+## Info@ notification (v1.3, TEST only — no mail sent)
+
+Unit checks in `supabase/functions/apply-membership/notify.test.mjs` (run with `node --experimental-strip-types --test supabase/functions/apply-membership/notify.test.mjs`, no network):
+
+- A successful-insert payload builds the `[TEST]` subject and body (company, country, coordinator, staging Applications link with `id=`).
+- Newlines in company or coordinator fields cannot break email headers.
+- Honeypot / duplicate paths are not covered here: those already return before `notifyInfoOfNewApplication` is called.
+- If `APPLY_NOTIFY_ENABLED` is unset, or `SMTP_PASS` is unset, notify returns `skipped` and does not call the sender.
+- A sender failure returns `failed` and does not throw (the Apply response must still succeed).
+- The recipient is always `info@partnersunlimited.net`. The applicant email is not used as a recipient.
+
+No live SMTP connection was made. No email was sent to info@, it@, or anyone else. LIVE was not used. The Edge Function was not deployed as part of this change; TEST still needs the secrets above and a later deploy after the wording is approved.
+

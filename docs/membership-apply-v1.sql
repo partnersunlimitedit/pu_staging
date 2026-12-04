@@ -894,8 +894,9 @@ BEGIN
   INSERT INTO private.membership_apply_events (ip, email_norm, action, member_id, outcome)
   VALUES (v_ip, v_coord_email, 'submit', v_member.id, 'ok');
 
-  -- TODO: notify info@partnersunlimited.net of a new application.
-  -- Do not send mail from TEST as part of this work.
+  -- Notify info@partnersunlimited.net from the apply-membership Edge Function
+  -- after this function returns ok (not from SQL). Sending stays off until
+  -- TEST function secrets are set. See docs/membership-apply-v1.md.
 
   RETURN jsonb_build_object(
     'ok', true,

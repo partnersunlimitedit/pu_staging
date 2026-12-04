@@ -55,7 +55,50 @@ If a file upload fails partway, the Pending member remains (it is not public) an
 
 ## Email
 
-No emails are sent by this work (not to the applicant, not to info@). There is a TODO in the SQL and Edge Function to notify info@ later.
+After a **successful** public Apply insert (`application_source = 'website_apply'`, `status = pending`), the `apply-membership` Edge Function emails **info@partnersunlimited.net** only. The applicant is not emailed. Honeypot submissions (no insert) and duplicate-company responses (no new row) do not send mail. Approve still does not auto-invite, and self sign-up stays off.
+
+Sending is implemented in `supabase/functions/apply-membership/notify.ts`. Supabase Auth SMTP settings are not available to Edge Functions, so the function reuses the same Lark Mail SMTP path already used for TEST invite email: `smtp.larksuite.com` port **465** (implicit TLS). Ports 25 and 587 are blocked from Edge Functions. From address: `it@partnersunlimited.net`. To: `info@partnersunlimited.net` (hardcoded; not taken from the form).
+
+A notify failure is logged (member id and error code only — no SMTP passwords) and **must not** fail the Apply submit. The applicant still sees a successful confirmation.
+
+### Sending stays off until TEST secrets are set
+
+Nothing is sent until both of these Edge Function secrets exist on TEST project **pu2** (`vcugotjdsurpbntuxgcf`) only — never on LIVE:
+
+| Secret | Required? | Purpose |
+|---|---|---|
+| `APPLY_NOTIFY_ENABLED` | Yes (must be `true`) | Explicit on-switch. Leave unset until the wording is approved and you are ready for mail to go out. |
+| `SMTP_PASS` | Yes | Lark Mail SMTP password for `it@partnersunlimited.net` (same class of credential already used for TEST Auth email). Never commit this value. |
+| `SMTP_HOST` | Optional | Defaults to `smtp.larksuite.com`. |
+| `SMTP_PORT` | Optional | Defaults to `465`. Do not set 25 or 587. |
+| `SMTP_USER` | Optional | Defaults to `it@partnersunlimited.net`. |
+| `MAIL_FROM` | Optional | Defaults to `it@partnersunlimited.net`. Must be a `@partnersunlimited.net` address. |
+
+Set them in the Supabase Dashboard for pu2 (Project Settings → Edge Functions → Secrets) or with the Supabase CLI against that project ref only. After setting secrets, **redeploy** the `apply-membership` function on TEST so it picks them up if a deploy happened before the secrets were set. Do not deploy this function to LIVE.
+
+The email subject is prefixed with `[TEST]` and the body names the staging/TEST site and links to the staging Applications page (`admin/applications.html?id={member_id}`). Change that wording and URL at go-live.
+
+### Proposed wording (staging / TEST)
+
+Subject: `[TEST] New membership application: {company name}`
+
+Body:
+
+```
+This email is from the Partners Unlimited staging/TEST website, not the live site.
+
+A new membership application has been submitted and is awaiting review.
+
+Company: {company name}
+Country / Territory: {country}
+Coordinator: {coordinator name}
+Coordinator email: {coordinator business email}
+
+Review it here:
+https://partnersunlimitedit.github.io/pu_staging/admin/applications.html?id={member_id}
+
+Approving this application does not by itself send the applicant a login invite. Use Invite login separately if you want them to set a password.
+```
 
 ## Admin review
 

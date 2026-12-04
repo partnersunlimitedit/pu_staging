@@ -9,9 +9,11 @@
 //   { action: 'sign', member_id, upload_token, kind: 'logo'|'licenses', mime, filename? }
 //   { action: 'commit', member_id, upload_token, kind, path, original_name, mime, size }
 //
-// TODO: notify info@partnersunlimited.net on a successful submit.
-// Do not send mail from TEST as part of this work.
+// After a successful website Apply insert, notify info@partnersunlimited.net.
+// Sending stays off until TEST function secrets are set (see notify.ts and
+// docs/membership-apply-v1.md). A notify failure must not fail the submit.
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { notifyInfoOfNewApplication } from './notify.ts'
 
 const ALLOWED_ORIGINS = new Set([
   'https://partnersunlimitedit.github.io',
@@ -116,6 +118,12 @@ Deno.serve(async (req: Request) => {
         const message = String(row?.message || 'The application could not be saved.')
         const status = code === 'rate_limited' ? 429 : 400
         return json({ ok: false, code, message }, status, origin)
+      }
+      const memberId = Number(row.member_id)
+      try {
+        await notifyInfoOfNewApplication(payload as Record<string, unknown>, memberId)
+      } catch {
+        console.error(`apply-membership notify failed (member_id=${memberId})`)
       }
       return json({
         ok: true,
