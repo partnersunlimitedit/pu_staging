@@ -71,6 +71,21 @@
 
       <p class="muted" style="margin-top:-.5rem;margin-bottom:1.25rem;">Applications submitted on the website. This list is separate from the Members directory and from companies hidden back to Pending. Approve sets the company Active. Reject sets it to Removed — do not use Hide here. Invite login stays a later step and is not sent when you approve.</p>
 
+      <section class="form-card admin-form" id="apps-notify-card" aria-labelledby="apps-notify-title">
+        <h2 id="apps-notify-title" class="admin-form-subhead" style="margin-top:0;">New-application emails</h2>
+        <p class="field-note muted">These addresses receive a notice when a new website application is submitted. The applicant is not copied.</p>
+        <div id="apps-notify-alert" class="admin-alert" hidden role="alert"></div>
+        <ul class="apps-notify-list" id="apps-notify-list" aria-live="polite"></ul>
+        <p class="muted" id="apps-notify-empty" hidden>No addresses yet. Add at least one email below.</p>
+        <form id="apps-notify-form" class="apps-notify-add" novalidate>
+          <div class="field" style="flex:1;min-width:14rem;margin:0;">
+            <label for="apps-notify-email">Add email</label>
+            <input type="email" id="apps-notify-email" name="email" maxlength="254" autocomplete="off" required placeholder="name@example.com">
+          </div>
+          <button type="submit" class="btn btn-outline" id="apps-notify-add-btn">Add</button>
+        </form>
+      </section>
+
       <div id="apps-alert" class="admin-alert" hidden role="alert"></div>
 
       <div id="apps-loading" class="admin-state" hidden>

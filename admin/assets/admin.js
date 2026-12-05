@@ -2568,6 +2568,105 @@
     $('apps-reject-modal').hidden = true;
   }
 
+  var notifyEmailsCache = [];
+  var notifyBusy = false;
+  var NOTIFY_EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+  function notifyAlert(message, kind) {
+    showAlert($('apps-notify-alert'), message, kind);
+  }
+
+  function renderNotifyEmails(rows) {
+    notifyEmailsCache = Array.isArray(rows) ? rows.slice() : [];
+    var list = $('apps-notify-list');
+    var empty = $('apps-notify-empty');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!notifyEmailsCache.length) {
+      if (empty) empty.hidden = false;
+      return;
+    }
+    if (empty) empty.hidden = true;
+    notifyEmailsCache.forEach(function (row) {
+      var email = (row && row.email) || '';
+      if (!email) return;
+      var li = document.createElement('li');
+      li.className = 'apps-notify-item';
+      var em = document.createElement('span');
+      em.className = 'em';
+      em.textContent = email;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-outline admin-btn-sm';
+      btn.textContent = 'Remove';
+      btn.disabled = notifyEmailsCache.length <= 1 || notifyBusy;
+      btn.setAttribute('aria-label', 'Remove ' + email);
+      btn.addEventListener('click', function () {
+        removeNotifyEmail(email);
+      });
+      li.appendChild(em);
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+  }
+
+  async function loadNotifyEmails() {
+    if (!$('apps-notify-card')) return;
+    notifyAlert('Loading…', 'info');
+    var res = await client.rpc(RPC.adminListApplicationNotifyEmails);
+    if (res.error) {
+      notifyAlert(friendlyError(res.error, 'Could not load notification emails.'), 'error');
+      renderNotifyEmails([]);
+      return;
+    }
+    notifyAlert('', null);
+    renderNotifyEmails(Array.isArray(res.data) ? res.data : []);
+  }
+
+  async function addNotifyEmail(raw) {
+    if (notifyBusy) return;
+    var email = String(raw || '').trim().toLowerCase();
+    if (!email || !NOTIFY_EMAIL_RE.test(email)) {
+      notifyAlert('Enter a valid email address.', 'error');
+      return;
+    }
+    notifyBusy = true;
+    if ($('apps-notify-add-btn')) $('apps-notify-add-btn').disabled = true;
+    notifyAlert('Saving…', 'info');
+    var res = await client.rpc(RPC.adminAddApplicationNotifyEmail, { p_email: email });
+    notifyBusy = false;
+    if ($('apps-notify-add-btn')) $('apps-notify-add-btn').disabled = false;
+    if (res.error) {
+      notifyAlert(friendlyError(res.error, 'Could not add that email.'), 'error');
+      renderNotifyEmails(notifyEmailsCache);
+      return;
+    }
+    if ($('apps-notify-email')) $('apps-notify-email').value = '';
+    notifyAlert('Added ' + email + '.', 'ok');
+    renderNotifyEmails(Array.isArray(res.data) ? res.data : []);
+  }
+
+  async function removeNotifyEmail(email) {
+    if (notifyBusy) return;
+    if (notifyEmailsCache.length <= 1) {
+      notifyAlert('Keep at least one address so new applications are still noticed.', 'error');
+      renderNotifyEmails(notifyEmailsCache);
+      return;
+    }
+    notifyBusy = true;
+    renderNotifyEmails(notifyEmailsCache);
+    notifyAlert('Removing…', 'info');
+    var res = await client.rpc(RPC.adminRemoveApplicationNotifyEmail, { p_email: email });
+    notifyBusy = false;
+    if (res.error) {
+      notifyAlert(friendlyError(res.error, 'Could not remove that email.'), 'error');
+      await loadNotifyEmails();
+      return;
+    }
+    notifyAlert('Removed ' + email + '.', 'ok');
+    renderNotifyEmails(Array.isArray(res.data) ? res.data : []);
+  }
+
   async function initApplications() {
     var gate = $('admin-gate');
     if (gate) gate.hidden = false;
@@ -2597,6 +2696,12 @@
       closeAppsRejectModal();
       decideApplication('rejected', reason || null);
     });
+    if ($('apps-notify-form')) {
+      $('apps-notify-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        addNotifyEmail(($('apps-notify-email') && $('apps-notify-email').value) || '');
+      });
+    }
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !$('apps-reject-modal').hidden) closeAppsRejectModal();
     });
@@ -2612,7 +2717,7 @@
         $('apps-filter').value = show;
       }
     }
-    await loadApplications();
+    await Promise.all([loadApplications(), loadNotifyEmails()]);
     if (params.get('id')) {
       await openApplication(params.get('id'));
     } else {

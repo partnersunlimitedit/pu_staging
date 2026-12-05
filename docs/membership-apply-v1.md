@@ -55,11 +55,13 @@ If a file upload fails partway, the Pending member remains (it is not public) an
 
 ## Email
 
-After a **successful** public Apply insert (`application_source = 'website_apply'`, `status = pending`), the `apply-membership` Edge Function emails **info@partnersunlimited.net** only. The applicant is not emailed. Honeypot submissions (no insert) and duplicate-company responses (no new row) do not send mail. Approve still does not auto-invite, and self sign-up stays off.
+After a **successful** public Apply insert (`application_source = 'website_apply'`, `status = pending`), the `apply-membership` Edge Function emails the **admin-managed recipient list**. The applicant is not emailed. Honeypot submissions (no insert) and duplicate-company responses (no new row) do not send mail. Approve still does not auto-invite, and self sign-up stays off.
 
-Sending is implemented in `supabase/functions/apply-membership/notify.ts`. Supabase Auth SMTP settings are not available to Edge Functions, so the function reuses the same Lark Mail SMTP path already used for TEST invite email: `smtp.larksuite.com` port **465** (implicit TLS). Ports 25 and 587 are blocked from Edge Functions. From address: `it@partnersunlimited.net`. To: `info@partnersunlimited.net` (hardcoded; not taken from the form).
+Recipients are stored in `private.application_notify_recipients` (TEST only). The Applications page has a **New-application emails** section where signed-in admins can view, add, and remove addresses. The list is seeded with `info@partnersunlimited.net`. Admins cannot remove the last address. Anon, public visitors, and ordinary members cannot read or change the list (`admin_*` RPCs require `is_admin()`; the table is revoked from anon/authenticated).
 
-A notify failure is logged (member id and error code only — no SMTP passwords) and **must not** fail the Apply submit. The applicant still sees a successful confirmation.
+Sending is implemented in `supabase/functions/apply-membership/notify.ts`. The function loads the current list with `svc_list_application_notify_emails` (service_role only). Supabase Auth SMTP settings are not available to Edge Functions, so it reuses the same Lark Mail SMTP path already used for TEST invite email: `smtp.larksuite.com` port **465** (implicit TLS). Ports 25 and 587 are blocked from Edge Functions. From address: `it@partnersunlimited.net`. To: every address currently on the admin-managed list.
+
+If the recipient list cannot be read, or is empty, notify fails and is logged (member id only — no SMTP passwords). The Apply submit still succeeds. The applicant still sees a successful confirmation.
 
 ### Sending stays off until TEST secrets are set
 
@@ -81,6 +83,28 @@ The email subject is prefixed with `[TEST]` and the body names the staging/TEST 
 ### Proposed wording (staging / TEST)
 
 Subject: `[TEST] New membership application: {company name}`
+
+To: the current admin-managed list (defaults to `info@partnersunlimited.net`)
+
+Body:
+
+```
+This email is from the Partners Unlimited staging/TEST website, not the live site.
+
+A new membership application has been submitted and is awaiting review.
+
+Company: {company name}
+Country / Territory: {country}
+Coordinator: {coordinator name}
+Coordinator email: {coordinator business email}
+
+Review it here:
+https://partnersunlimitedit.github.io/pu_staging/admin/applications.html?id={member_id}
+
+Approving this application does not by itself send the applicant a login invite. Use Invite login separately if you want them to set a password.
+```
+
+To: the current admin-managed list (defaults to `info@partnersunlimited.net`)
 
 Body:
 

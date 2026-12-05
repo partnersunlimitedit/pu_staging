@@ -9,9 +9,10 @@
 //   { action: 'sign', member_id, upload_token, kind: 'logo'|'licenses', mime, filename? }
 //   { action: 'commit', member_id, upload_token, kind, path, original_name, mime, size }
 //
-// After a successful website Apply insert, notify info@partnersunlimited.net.
-// Sending stays off until TEST function secrets are set (see notify.ts and
-// docs/membership-apply-v1.md). A notify failure must not fail the submit.
+// After a successful website Apply insert, notify the admin-managed recipient
+// list (default seed info@partnersunlimited.net). Sending stays off until
+// TEST function secrets are set (see notify.ts and docs/membership-apply-v1.md).
+// A notify failure must not fail the submit.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { notifyInfoOfNewApplication } from './notify.ts'
 
@@ -121,7 +122,13 @@ Deno.serve(async (req: Request) => {
       }
       const memberId = Number(row.member_id)
       try {
-        await notifyInfoOfNewApplication(payload as Record<string, unknown>, memberId)
+        await notifyInfoOfNewApplication(payload as Record<string, unknown>, memberId, {
+          listRecipients: async () => {
+            const listed = await sb.rpc('svc_list_application_notify_emails')
+            if (listed.error) throw listed.error
+            return listed.data
+          },
+        })
       } catch {
         console.error(`apply-membership notify failed (member_id=${memberId})`)
       }

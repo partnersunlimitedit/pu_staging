@@ -1,11 +1,13 @@
-// Notify info@ after a successful public Apply submit (TEST / staging only).
-// Sending is gated: it does nothing unless APPLY_NOTIFY_ENABLED=true and
-// SMTP_PASS are both set on the TEST Edge Function secrets. Auth SMTP
-// settings are not available to Edge Functions, so this reuses the same
-// Lark Mail SMTP path (smtp.larksuite.com:465) via function secrets.
-// Never log secret values. Never email the applicant.
+// Notify admin-managed recipients after a successful public Apply submit
+// (TEST / staging only). Sending is gated: it does nothing unless
+// APPLY_NOTIFY_ENABLED=true and SMTP_PASS are both set on the TEST Edge
+// Function secrets. Auth SMTP settings are not available to Edge Functions,
+// so this reuses the same Lark Mail SMTP path (smtp.larksuite.com:465) via
+// function secrets. Never log secret values. Never email the applicant.
+// Recipients come from private.application_notify_recipients (default seed
+// info@partnersunlimited.net), not a hardcoded To list.
 
-export const NOTIFY_TO = 'info@partnersunlimited.net'
+export const DEFAULT_NOTIFY_SEED = 'info@partnersunlimited.net'
 export const DEFAULT_SMTP_HOST = 'smtp.larksuite.com'
 export const DEFAULT_SMTP_PORT = 465
 export const DEFAULT_SMTP_USER = 'it@partnersunlimited.net'
@@ -28,7 +30,7 @@ export type NotifyResult = 'sent' | 'skipped' | 'failed'
 export type BuiltMail = {
   fromAddress: string
   fromHeader: string
-  to: string
+  to: string[]
   subject: string
   text: string
 }
@@ -37,10 +39,32 @@ const MAX_COMPANY = 200
 const MAX_COUNTRY = 120
 const MAX_NAME = 200
 const MAX_EMAIL = 254
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 export function oneLine(value: unknown, max: number): string {
   if (typeof value !== 'string') return ''
   return value.replace(/[\0\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
+}
+
+export function normalizeRecipientEmail(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const email = value.replace(/[\0\r\n]+/g, '').trim().toLowerCase().slice(0, MAX_EMAIL)
+  if (!email || !EMAIL_RE.test(email)) return null
+  return email
+}
+
+export function normalizeRecipientList(values: unknown): string[] {
+  if (!Array.isArray(values)) return []
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const value of values) {
+    const email = normalizeRecipientEmail(value)
+    if (!email || seen.has(email)) continue
+    seen.add(email)
+    out.push(email)
+  }
+  out.sort()
+  return out
 }
 
 export function noticeFromPayload(
@@ -132,7 +156,7 @@ export function formatMessage(mail: BuiltMail, now = new Date(), nonce = crypto.
   const messageId = `<apply-${nonce}@partnersunlimited.net>`
   const headers = [
     `From: ${mail.fromHeader}`,
-    `To: ${mail.to}`,
+    `To: ${mail.to.join(', ')}`,
     `Subject: ${encodeHeader(mail.subject)}`,
     `Date: ${date}`,
     `Message-ID: ${messageId}`,
@@ -166,6 +190,8 @@ export async function notifyInfoOfNewApplication(
   memberId: number,
   options?: {
     env?: NotifyEnv
+    recipients?: string[]
+    listRecipients?: () => Promise<unknown>
     send?: (mail: BuiltMail, cfg: { host: string; port: number; user: string; pass: string }) => Promise<void>
   },
 ): Promise<NotifyResult> {
@@ -176,22 +202,44 @@ export async function notifyInfoOfNewApplication(
     console.log(`apply-membership notify skipped (member_id=${memberId}): ${cfg.reason}`)
     return 'skipped'
   }
+
+  let recipients: string[]
+  try {
+    if (options?.recipients) {
+      recipients = normalizeRecipientList(options.recipients)
+    } else if (options?.listRecipients) {
+      recipients = normalizeRecipientList(await options.listRecipients())
+    } else {
+      throw new Error('no recipient source')
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'unknown error'
+    console.error(`apply-membership notify failed (member_id=${memberId}): could not load recipients (${message})`)
+    return 'failed'
+  }
+
+  if (!recipients.length) {
+    console.error(`apply-membership notify failed (member_id=${memberId}): recipient list is empty`)
+    return 'failed'
+  }
+
+  // Never treat the applicant coordinator email as an implicit recipient.
   const content = buildNotifyEmail(notice)
   const mail: BuiltMail = {
     fromAddress: cfg.fromAddress,
     fromHeader: `Partners Unlimited <${cfg.fromAddress}>`,
-    to: NOTIFY_TO,
+    to: recipients,
     subject: content.subject,
     text: content.text,
   }
   const send = options?.send ?? sendViaSmtp
   try {
     await withTimeout(send(mail, cfg), 10_000, 'SMTP send timed out')
-    console.log(`apply-membership notify sent (member_id=${memberId})`)
+    console.log(`apply-membership notify sent (member_id=${memberId}, recipients=${recipients.length})`)
     return 'sent'
   } catch (err) {
     const message = err instanceof Error ? err.message : 'unknown error'
-    // Do not log credentials, recipients' secrets, or the message body.
+    // Do not log credentials, recipient lists, or the message body.
     console.error(`apply-membership notify failed (member_id=${memberId}): ${message}`)
     return 'failed'
   }
@@ -216,6 +264,9 @@ async function sendViaSmtp(
   const deno = (globalThis as { Deno?: { connectTls: (o: { hostname: string; port: number }) => Promise<TlsConn> } }).Deno
   if (!deno?.connectTls) {
     throw new Error('TLS SMTP is not available in this runtime')
+  }
+  if (!mail.to.length) {
+    throw new Error('no recipients')
   }
   const conn = await deno.connectTls({ hostname: cfg.host, port: cfg.port })
   const encoder = new TextEncoder()
@@ -263,7 +314,9 @@ async function sendViaSmtp(
       await expect(235, btoa(cfg.pass), 'AUTH')
     }
     await expect(250, `MAIL FROM:<${mail.fromAddress}>`, 'MAIL')
-    await expect(250, `RCPT TO:<${mail.to}>`, 'RCPT')
+    for (const recipient of mail.to) {
+      await expect([250, 251], `RCPT TO:<${recipient}>`, 'RCPT')
+    }
     await expect(354, 'DATA', 'DATA')
     const data = formatMessage(mail)
       .split(/\r\n/)

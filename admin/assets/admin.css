@@ -708,3 +708,37 @@
 .apps-row-link:hover .company {
   text-decoration: underline;
 }
+
+
+/* New-application notification recipients */
+.apps-notify-list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: .55rem;
+}
+.apps-notify-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  padding: .7rem .85rem;
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 10px;
+  background: #fff;
+}
+.apps-notify-item .em {
+  font-weight: 600;
+  word-break: break-word;
+}
+.apps-notify-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+  align-items: end;
+}
+.apps-notify-add .btn {
+  margin-bottom: .1rem;
+}

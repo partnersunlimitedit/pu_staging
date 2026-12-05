@@ -36,16 +36,36 @@ Run on TEST pu2 (`vcugotjdsurpbntuxgcf`) after applying `membership_apply_v1` an
 - Member **114** (`TEST Apply Form — delete me`) remains Pending with no decision, so it should appear in the open Applications queue after this PR is merged (GitHub Pages serves `main`).
 - `anon` cannot EXECUTE `admin_review_application` and cannot SELECT `application_decision`.
 
-## Info@ notification (v1.3, TEST only — no mail sent)
+## Application notify recipients (v1.3, TEST only — no mail sent)
 
-Unit checks in `supabase/functions/apply-membership/notify.test.mjs` (run with `node --experimental-strip-types --test supabase/functions/apply-membership/notify.test.mjs`, no network):
+Migration `membership_apply_v1_3_notify_recipients` adds `private.application_notify_recipients`, seeds `info@partnersunlimited.net`, and admin/service RPCs. No mail is sent by the migration.
+
+### Schema / privileges (TEST)
+
+- Table exists; RLS enabled; anon/authenticated have no privileges.
+- Seed row `info@partnersunlimited.net` is present when the table would otherwise be empty.
+- `anon` cannot EXECUTE `admin_list_application_notify_emails`, `admin_add_application_notify_email`, `admin_remove_application_notify_email`, or `svc_list_application_notify_emails`.
+- `authenticated` can EXECUTE the three `admin_*` RPCs (which still require `is_admin()` at runtime) and cannot EXECUTE `svc_list_application_notify_emails`.
+- `service_role` can EXECUTE `svc_list_application_notify_emails`.
+
+### Admin behaviour
+
+- An admin can list the recipients and add a valid new address (trim + lower + dedupe).
+- Adding a duplicate address is rejected.
+- Removing the last remaining address is rejected with a clear error.
+- Ordinary members and signed-out callers cannot list or change the list.
+
+### Unit checks (Edge Function, no network)
+
+In `supabase/functions/apply-membership/notify.test.mjs` (run with `node --experimental-strip-types --test supabase/functions/apply-membership/notify.test.mjs`):
 
 - A successful-insert payload builds the `[TEST]` subject and body (company, country, coordinator, staging Applications link with `id=`).
 - Newlines in company or coordinator fields cannot break email headers.
+- Recipient lists are lowercased, validated, and deduped.
 - Honeypot / duplicate paths are not covered here: those already return before `notifyInfoOfNewApplication` is called.
 - If `APPLY_NOTIFY_ENABLED` is unset, or `SMTP_PASS` is unset, notify returns `skipped` and does not call the sender.
-- A sender failure returns `failed` and does not throw (the Apply response must still succeed).
-- The recipient is always `info@partnersunlimited.net`. The applicant email is not used as a recipient.
+- If the recipient list cannot be loaded, or is empty, notify returns `failed` and does not throw (the Apply response must still succeed).
+- A sender failure returns `failed` and does not throw.
+- The To list is the admin-managed recipients. The applicant email is not used as a recipient.
 
 No live SMTP connection was made. No email was sent to info@, it@, or anyone else. LIVE was not used. The Edge Function was not deployed as part of this change; TEST still needs the secrets above and a later deploy after the wording is approved.
-

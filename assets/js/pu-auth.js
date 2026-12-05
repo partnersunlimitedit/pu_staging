@@ -22,6 +22,9 @@
       adminHideMember: 'admin_hide_member',
       adminRemoveMember: 'admin_remove_member',
       adminReviewApplication: 'admin_review_application',
+      adminListApplicationNotifyEmails: 'admin_list_application_notify_emails',
+      adminAddApplicationNotifyEmail: 'admin_add_application_notify_email',
+      adminRemoveApplicationNotifyEmail: 'admin_remove_application_notify_email',
       // Admin users / roles
       adminListUsers: 'admin_list_users',
       adminSetAdmin: 'admin_set_admin',
