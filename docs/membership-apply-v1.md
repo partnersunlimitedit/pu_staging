@@ -55,7 +55,74 @@ If a file upload fails partway, the Pending member remains (it is not public) an
 
 ## Email
 
-No emails are sent by this work (not to the applicant, not to info@). There is a TODO in the SQL and Edge Function to notify info@ later.
+After a **successful** public Apply insert (`application_source = 'website_apply'`, `status = pending`), the `apply-membership` Edge Function emails the **admin-managed recipient list**. The applicant is not emailed. Honeypot submissions (no insert) and duplicate-company responses (no new row) do not send mail. Approve still does not auto-invite, and self sign-up stays off.
+
+Recipients are stored in `private.application_notify_recipients` (TEST only). The Applications page has a **New-application emails** section where signed-in admins can view, add, and remove addresses. The list is seeded with `info@partnersunlimited.net`. Admins cannot remove the last address. Anon, public visitors, and ordinary members cannot read or change the list (`admin_*` RPCs require `is_admin()`; the table is revoked from anon/authenticated).
+
+Sending is implemented in `supabase/functions/apply-membership/notify.ts`. The function loads the current list with `svc_list_application_notify_emails` (service_role only). Supabase Auth SMTP settings are not available to Edge Functions, so it reuses the same Lark Mail SMTP path already used for TEST invite email: `smtp.larksuite.com` port **465** (implicit TLS). Ports 25 and 587 are blocked from Edge Functions. From address: `it@partnersunlimited.net`. To: every address currently on the admin-managed list.
+
+If the recipient list cannot be read, or is empty, notify fails and is logged (member id only — no SMTP passwords). The Apply submit still succeeds. The applicant still sees a successful confirmation.
+
+### Sending stays off until TEST secrets are set
+
+Nothing is sent until both of these Edge Function secrets exist on TEST project **pu2** (`vcugotjdsurpbntuxgcf`) only — never on LIVE:
+
+| Secret | Required? | Purpose |
+|---|---|---|
+| `APPLY_NOTIFY_ENABLED` | Yes (must be `true`) | Explicit on-switch. Leave unset until the wording is approved and you are ready for mail to go out. |
+| `SMTP_PASS` | Yes | Lark Mail SMTP password for `it@partnersunlimited.net` (same class of credential already used for TEST Auth email). Never commit this value. |
+| `SMTP_HOST` | Optional | Defaults to `smtp.larksuite.com`. |
+| `SMTP_PORT` | Optional | Defaults to `465`. Do not set 25 or 587. |
+| `SMTP_USER` | Optional | Defaults to `it@partnersunlimited.net`. |
+| `MAIL_FROM` | Optional | Defaults to `it@partnersunlimited.net`. Must be a `@partnersunlimited.net` address. |
+
+Set them in the Supabase Dashboard for pu2 (Project Settings → Edge Functions → Secrets) or with the Supabase CLI against that project ref only. After setting secrets, **redeploy** the `apply-membership` function on TEST so it picks them up if a deploy happened before the secrets were set. Do not deploy this function to LIVE.
+
+The email subject is prefixed with `[TEST]` and the body names the staging/TEST site and links to the staging Applications page (`admin/applications.html?id={member_id}`). Change that wording and URL at go-live.
+
+### Proposed wording (staging / TEST)
+
+Subject: `[TEST] New membership application: {company name}`
+
+To: the current admin-managed list (defaults to `info@partnersunlimited.net`)
+
+Body:
+
+```
+This email is from the Partners Unlimited staging/TEST website, not the live site.
+
+A new membership application has been submitted and is awaiting review.
+
+Company: {company name}
+Country / Territory: {country}
+Coordinator: {coordinator name}
+Coordinator email: {coordinator business email}
+
+Review it here:
+https://partnersunlimitedit.github.io/pu_staging/admin/applications.html?id={member_id}
+
+Approving this application does not by itself send the applicant a login invite. Use Invite login separately if you want them to set a password.
+```
+
+To: the current admin-managed list (defaults to `info@partnersunlimited.net`)
+
+Body:
+
+```
+This email is from the Partners Unlimited staging/TEST website, not the live site.
+
+A new membership application has been submitted and is awaiting review.
+
+Company: {company name}
+Country / Territory: {country}
+Coordinator: {coordinator name}
+Coordinator email: {coordinator business email}
+
+Review it here:
+https://partnersunlimitedit.github.io/pu_staging/admin/applications.html?id={member_id}
+
+Approving this application does not by itself send the applicant a login invite. Use Invite login separately if you want them to set a password.
+```
 
 ## Admin review
 
