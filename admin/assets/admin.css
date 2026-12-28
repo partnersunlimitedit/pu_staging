@@ -566,9 +566,76 @@
   .admin-form-actions-secondary { width: 100%; }
   .admin-form-actions-primary .btn,
   .admin-form-actions-secondary .btn,
-  .admin-form-actions-secondary .admin-btn-danger { flex: 1; }
-  .admin-nav { width: 100%; }
-  .admin-nav-btn { flex: 1; }
+  .admin-form-actions-secondary .admin-btn-danger { flex: 1; min-height: 46px; }
+
+  /* Compact sticky admin bar: logo row + one horizontally swipeable nav strip. */
+  .admin-bar-inner {
+    min-height: 0;
+    gap: .4rem;
+    padding-block: .5rem .4rem;
+  }
+  .admin-brand img { height: 34px; }
+  .admin-nav {
+    width: calc(100% + 2.5rem);
+    margin-inline: -1.25rem;
+    padding: .1rem 1.25rem .25rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: .3rem;
+  }
+  .admin-nav::-webkit-scrollbar { display: none; }
+  .admin-nav a,
+  .admin-nav .admin-nav-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .admin-nav-btn { flex: 0 0 auto; }
+
+  /* iOS Safari zooms the page when a focused field is < 16px. */
+  .admin-filters select,
+  .admin-filters input[type="search"],
+  .admin-filters input[type="date"],
+  .admin-form select,
+  .admin-form input[type="date"],
+  .admin-form input[type="url"],
+  .admin-form input[type="text"],
+  .admin-form input[type="email"],
+  .admin-form input[type="search"],
+  .admin-form input[type="number"],
+  .admin-form textarea,
+  .admin-modal-form select,
+  .admin-modal-form input[type="email"],
+  .admin-modal-form input[type="text"],
+  .field input,
+  .field select,
+  .field textarea {
+    font-size: 16px;
+  }
+  .admin-filters select,
+  .admin-filters input,
+  .admin-form select,
+  .admin-form input { min-height: 46px; }
+
+  /* Quick filter pills: one swipeable row instead of 3-4 wrapped rows. */
+  .admin-quick-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-inline: -1.25rem;
+    padding: .15rem 1.25rem .35rem;
+  }
+  .admin-quick-pills::-webkit-scrollbar { display: none; }
+  .admin-quick-pill { flex: 0 0 auto; min-height: 40px; white-space: nowrap; }
+  .admin-head-actions { width: 100%; }
+  .admin-head-actions .btn { width: 100%; min-height: 44px; }
+  .admin-modal-actions .btn,
+  .admin-modal-actions .admin-btn-danger { min-height: 46px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

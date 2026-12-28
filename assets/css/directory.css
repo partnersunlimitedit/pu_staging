@@ -414,12 +414,59 @@
   .dir-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 720px) {
-  /* Keep continent and country side by side so the sticky bar stays compact. */
-  .dir-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Keep continent and country side by side; filter card scrolls naturally on phones
+     so member cards get the full viewport height. */
+  .dir-filters {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .9rem;
+    padding: 1rem;
+  }
   .dir-filters-search,
   .dir-filters-actions { grid-column: 1 / -1; }
   .dir-filters-actions .btn { width: 100%; }
   .dir-grid { grid-template-columns: 1fr; }
+
+  /* iOS Safari zooms the page when an input is < 16px. */
+  .dir-filters input[type="search"],
+  .dir-filters select {
+    font-size: 16px;
+    min-height: 46px;
+  }
+
+  /* Region pills become one horizontal swipe strip. */
+  .dir-region-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    margin-inline: -1.25rem;
+    padding: .15rem 1.25rem .35rem;
+  }
+  .dir-region-pills::-webkit-scrollbar { display: none; }
+  .dir-region-pill {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    min-height: 40px;
+    white-space: nowrap;
+  }
+
+  /* Bigger, safer thumb targets for contact actions. */
+  .dir-card-actions .dir-action-btn {
+    min-height: 44px;
+    flex: 1 1 100%;
+  }
+  .dir-locked-teaser { min-height: 44px; }
+  .dir-copy-email {
+    padding: .5rem .35rem;
+    margin: -.5rem -.15rem;
+    min-height: 40px;
+  }
+  .dir-email {
+    gap: .1rem .5rem;
+  }
+  .dir-meta div { grid-template-columns: 5.5rem 1fr; }
 }
 @media (max-width: 420px) {
   .dir-filters { grid-template-columns: 1fr; }

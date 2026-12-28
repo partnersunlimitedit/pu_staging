@@ -369,7 +369,7 @@
       ? '<div class="meta-box"><span class="meta-k">Membership Tier</span><span class="meta-v">' + escapeXml(info.tier) + '</span></div>'
       : '';
     var html = [
-      '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">',
+      '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
       '<title>Certificate of Membership — ' + escapeXml(info.companyName) + '</title>',
       '<style>',
       '*{box-sizing:border-box}body{margin:0;background:#f1f5f9;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#0f172a;padding:28px 16px;-webkit-print-color-adjust:exact;print-color-adjust:exact}',
@@ -391,6 +391,7 @@
       '.meta-v{display:block;font-size:14px;font-weight:700;color:#0b1220}',
       '.footer{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding-top:20px;border-top:1px solid #e2e8f0;text-align:left;font-size:12px;color:#64748b}',
       '.issuer strong{display:block;color:#0b1220;font-size:13px;margin-bottom:2px}',
+      '@media (max-width:640px){body{padding:14px 10px}.toolbar{flex-direction:column;align-items:stretch;text-align:center}.btn{width:100%;min-height:46px}.sheet{padding:10px;border-radius:14px}.frame{padding:18px 12px}.inner-line{padding:22px 14px}h1{font-size:23px}.company{font-size:21px;overflow-wrap:anywhere}.meta-box{flex:1 1 100%;min-width:0}.footer{flex-direction:column;align-items:flex-start}.footer>div:last-child{text-align:left!important}}',
       '@media print{body{background:#fff;padding:0}.toolbar{display:none}.sheet{box-shadow:none;padding:0;max-width:none}}',
       '</style></head><body>',
       '<div class="toolbar"><span style="font-size:13px;color:#475569;">Use <strong>Print / Save as PDF</strong> to save an official copy.</span><button class="btn" onclick="window.print()">Print / Save as PDF</button></div>',
