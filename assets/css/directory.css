@@ -202,9 +202,79 @@
   text-decoration: none;
 }
 
-.dir-card-desc { font-size: .93rem; color: var(--muted); margin-bottom: 1.25rem; }
-.dir-card-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: .6rem; }
-.dir-card-actions .btn { padding: .65rem 1.2rem; font-size: .88rem; }
+.dir-card-desc { font-size: .92rem; color: var(--muted); margin-bottom: 1.15rem; }
+.dir-card-actions {
+  margin-top: auto;
+  padding-top: .95rem;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+}
+.dir-card-actions .dir-action-btn {
+  flex: 1 1 auto;
+  padding: .55rem .9rem;
+  font-size: .83rem;
+  border-radius: 9px;
+  gap: .42rem;
+}
+.dir-card-actions .dir-action-wa svg {
+  color: #16a34a;
+  flex-shrink: 0;
+}
+.dir-card-actions .dir-action-wa:hover {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+.dir-card-actions .dir-action-wa:hover svg {
+  color: #15803d;
+}
+
+/* Public visitor locked contact teaser (members-only privacy gate) */
+.dir-locked-teaser {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  padding: .62rem .8rem;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(243, 238, 254, .55) 0%, rgba(248, 250, 252, .9) 100%);
+  border: 1px dashed rgba(124, 58, 237, .28);
+  color: var(--ink-soft);
+  font-size: .8rem;
+  text-decoration: none;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+.dir-locked-teaser:hover {
+  background: var(--brand-soft);
+  border-style: solid;
+  border-color: var(--brand-border);
+  color: var(--brand-ink);
+}
+.dir-locked-label {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  font-weight: 500;
+  color: var(--body);
+  min-width: 0;
+}
+.dir-locked-label svg {
+  color: var(--brand);
+  flex-shrink: 0;
+}
+.dir-locked-cta {
+  font-weight: 700;
+  font-size: .79rem;
+  color: var(--brand-dark);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.dir-locked-teaser:hover .dir-locked-cta {
+  color: var(--brand-ink);
+}
 
 /* Loading / empty / error states */
 .dir-state {
@@ -349,10 +419,10 @@
   .dir-skeleton-grid { grid-template-columns: 1fr; }
 }
 
-/* Cards with only a location and name: uniform height, no trailing gap. */
+/* Cards with only a location and name: uniform height, bottom-pinned teaser/actions. */
 .dir-card > :last-child { margin-bottom: 0; }
 .dir-card.is-compact { padding: 1.25rem 1.4rem; }
-.dir-card.is-compact .dir-card-head { margin-bottom: 0; }
+.dir-card.is-compact .dir-card-head { margin-bottom: .95rem; }
 .dir-card.is-compact h3 { min-height: 2.3em; }
 
 .dir-privacy-link {

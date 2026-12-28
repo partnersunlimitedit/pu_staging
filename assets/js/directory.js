@@ -34,6 +34,7 @@
   if (!els.grid) return;
 
   var members = [];
+  var contactsLoaded = false;
 
   /* ---------- helpers ---------- */
   function uniqSorted(list) {
@@ -119,6 +120,70 @@
     var num = String(safe).replace(/[^\d+]/g, '');
     if (!/^\+?\d{7,15}$/.test(num)) return null;
     return 'tel:' + num;
+  }
+
+  // Extract an international WhatsApp-ready number (digits only, 8-15 digits,
+  // must carry an explicit + or 00 country prefix so local-only numbers are not misdialed).
+  function whatsappDigits(raw) {
+    if (!raw) return null;
+    var s = String(raw).trim();
+    if (!s || /javascript:/i.test(s)) return null;
+    var candidate = safePhone(s);
+    if (!candidate) {
+      var m = s.match(/(?:\+|00)\d[\d\s().-]{6,18}\d/);
+      if (m) candidate = m[0];
+    }
+    if (!candidate) return null;
+    var trimmed = candidate.trim();
+    if (!/^(?:\+|00)/.test(trimmed)) return null;
+    var digits = trimmed.replace(/\D/g, '');
+    if (trimmed.indexOf('00') === 0) digits = digits.slice(2);
+    if (!/^[1-9]\d{7,14}$/.test(digits)) return null;
+    return digits;
+  }
+
+  function primaryInquiryEmail(m, labeled) {
+    if (labeled && labeled.length) {
+      for (var i = 0; i < labeled.length; i++) {
+        if (labeled[i].label === 'Main') return labeled[i].email;
+      }
+      return labeled[0].email;
+    }
+    return safeEmail(m.email) || safeEmail(m.network_email) || safeEmail(m.principal_email) || null;
+  }
+
+  function primaryContactName(m) {
+    var n = (m.network_name || m.contact_person || m.principal_name || '').trim();
+    return n || ((m.company_name || 'Partner').trim() + ' Team');
+  }
+
+  function buildRateMailto(m, email) {
+    var locParts = [m.city, m.country].map(function (v) { return (v || '').trim(); }).filter(Boolean);
+    var place = locParts.join(', ') || 'your market';
+    var company = (m.company_name || 'Partner').trim();
+    var subject = 'Partners Unlimited Rate / Shipment Inquiry — ' + company;
+    var body = [
+      'Dear ' + primaryContactName(m) + ',',
+      '',
+      'Greetings from a fellow Partners Unlimited network member.',
+      '',
+      'We would like to request a rate quotation / discuss a shipment for ' + place + ':',
+      '- Mode (Air / FCL / LCL): ',
+      '- Origin / POL: ',
+      '- Destination / POD: ',
+      '- Commodity & Volume: ',
+      '',
+      'Looking forward to working together.',
+      '',
+      'Best regards,'
+    ].join('\r\n');
+    return 'mailto:' + email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  }
+
+  function buildWhatsAppUrl(m, digits) {
+    var company = (m.company_name || 'your team').trim();
+    var text = 'Hi ' + primaryContactName(m) + ', reaching out via the Partners Unlimited Member Directory regarding a shipment / rate inquiry with ' + company + '.';
+    return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text);
   }
 
   var EMAIL_LABELS = { main: 'Main', import: 'Import', export: 'Export' };
@@ -403,6 +468,9 @@
 
   /* ---------- rendering ---------- */
   var pinSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+  var lockSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  var sendSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>';
+  var waSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
 
   function companyInitials(name) {
     var words = String(name || '').replace(/[^a-zA-Z0-9\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
@@ -500,6 +568,44 @@
     var desc = (m.description || '').trim();
     if (desc) li.appendChild(el('p', 'dir-card-desc', desc));
 
+    if (!contactsLoaded) {
+      var teaser = el('a', 'dir-locked-teaser');
+      teaser.href = 'member-area.html';
+      teaser.setAttribute('aria-label', 'Sign in to view direct contacts, emails, and WhatsApp for ' + (m.company_name || 'this member'));
+      var teaserLeft = el('span', 'dir-locked-label');
+      teaserLeft.innerHTML = lockSvg;
+      teaserLeft.appendChild(document.createTextNode('Direct contacts, emails & WhatsApp'));
+      var teaserCta = el('span', 'dir-locked-cta', 'Sign in \u2192');
+      teaser.appendChild(teaserLeft);
+      teaser.appendChild(teaserCta);
+      li.appendChild(teaser);
+    } else {
+      var quoteEmail = primaryInquiryEmail(m, labeled);
+      var waDigits = whatsappDigits(m.network_phone) || whatsappDigits(m.principal_phone);
+      if (quoteEmail || waDigits) {
+        var actions = el('div', 'dir-card-actions');
+        if (quoteEmail) {
+          var quoteBtn = el('a', 'btn btn-primary dir-action-btn dir-action-quote');
+          quoteBtn.href = buildRateMailto(m, quoteEmail);
+          quoteBtn.innerHTML = sendSvg;
+          quoteBtn.appendChild(document.createTextNode('Request Rate / Intro'));
+          quoteBtn.setAttribute('aria-label', 'Request rate or quote intro from ' + (m.company_name || 'member'));
+          actions.appendChild(quoteBtn);
+        }
+        if (waDigits) {
+          var waBtn = el('a', 'btn btn-outline dir-action-btn dir-action-wa');
+          waBtn.href = buildWhatsAppUrl(m, waDigits);
+          waBtn.target = '_blank';
+          waBtn.rel = 'noopener noreferrer';
+          waBtn.innerHTML = waSvg;
+          waBtn.appendChild(document.createTextNode('WhatsApp'));
+          waBtn.setAttribute('aria-label', 'Message ' + (m.company_name || 'member') + ' on WhatsApp (opens in a new tab)');
+          actions.appendChild(waBtn);
+        }
+        li.appendChild(actions);
+      }
+    }
+
     return li;
   }
 
@@ -540,6 +646,7 @@
 
   /* ---------- data ---------- */
   function load() {
+    contactsLoaded = false;
     show('loading');
     setFiltersEnabled(false);
     els.count.textContent = 'Loading members\u2026';
@@ -657,9 +764,10 @@
         return res.json();
       }).then(function (rows) {
         if (!Array.isArray(rows)) return;
+        contactsLoaded = true;
         mergeContacts(rows);
         render();
-        showSessionNote("You're signed in, so member contact details are visible.");
+        showSessionNote("You're signed in — member contacts, direct rate inquiry, and WhatsApp actions are unlocked.");
       }).catch(function () {
         clearTimeout(timer);
         // Silently keep the public directory view.
