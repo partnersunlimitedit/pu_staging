@@ -240,6 +240,207 @@
       days = mem.days_until_renewal;
     }
     setText('mp-days', renewal ? formatDaysLeft(days) : 'No expiry set');
+    setupCredentials(row, mem, renewal, days);
+  }
+
+  function escapeXml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function truncateText(str, max) {
+    var s = String(str || '').trim();
+    return s.length > max ? (s.slice(0, max - 1).trim() + '\u2026') : s;
+  }
+
+  function buildMemberBadgeSvg(info) {
+    var companyLine = escapeXml(truncateText(info.companyName, 36));
+    var subLine = escapeXml(truncateText(info.subLine, 44));
+    var validLine = escapeXml(info.validLabel);
+    return [
+      '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="124" viewBox="0 0 360 124" role="img" aria-label="Partners Unlimited Verified Network Member">',
+      '<defs>',
+      '<linearGradient id="puBg" x1="0%" y1="0%" x2="100%" y2="100%">',
+      '<stop offset="0%" stop-color="#0f0a24"/>',
+      '<stop offset="55%" stop-color="#2e1065"/>',
+      '<stop offset="100%" stop-color="#1e1b4b"/>',
+      '</linearGradient>',
+      '<linearGradient id="puStroke" x1="0%" y1="0%" x2="100%" y2="0%">',
+      '<stop offset="0%" stop-color="#a78bfa"/>',
+      '<stop offset="100%" stop-color="#60a5fa"/>',
+      '</linearGradient>',
+      '</defs>',
+      '<rect x="1.5" y="1.5" width="357" height="121" rx="14" fill="url(#puBg)" stroke="url(#puStroke)" stroke-width="2"/>',
+      '<rect x="16" y="20" width="54" height="54" rx="12" fill="rgba(139,92,246,0.22)" stroke="rgba(196,181,253,0.45)" stroke-width="1.2"/>',
+      '<path d="M43 29l15 5.5v11c0 10.2-6.4 18.8-15 22-8.6-3.2-15-11.8-15-22v-11L43 29z" fill="rgba(124,58,237,0.38)" stroke="#ddd6fe" stroke-width="1.8" stroke-linejoin="round"/>',
+      '<path d="M36.5 47.5l4.2 4.2 9-9" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>',
+      '<text x="84" y="34" fill="#c4b5fd" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="1.8">PARTNERS UNLIMITED</text>',
+      '<text x="84" y="53" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="15.5" font-weight="800">VERIFIED MEMBER</text>',
+      '<text x="84" y="72" fill="#e2e8f0" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">' + companyLine + '</text>',
+      '<line x1="16" y1="89" x2="344" y2="89" stroke="rgba(196,181,253,0.22)" stroke-width="1"/>',
+      '<text x="16" y="108" fill="#cbd5e1" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="500">' + subLine + '</text>',
+      '<text x="344" y="108" text-anchor="end" fill="#ddd6fe" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700">' + validLine + '</text>',
+      '</svg>'
+    ].join('');
+  }
+
+  function credentialInfo(row, mem, renewal) {
+    var companyName = ((row && row.company_name) || (mem && mem.company_name) || 'Member Company').trim();
+    var loc = row ? [row.city, row.country].filter(Boolean).join(', ') : '';
+    var tier = ((mem && mem.membership_tier) || (row && row.membership_tier) || '').trim();
+    var idNum = (row && row.id) || (mem && mem.member_id) || '';
+    var refCode = idNum ? ('PU-' + String(idNum).padStart(4, '0')) : 'PU-ACTIVE';
+    var validText = renewal ? fmtDateOnly(renewal) : 'Active Standing';
+    var validLabel = renewal ? ('VALID TO ' + fmtDateOnly(renewal).toUpperCase()) : 'ACTIVE STANDING';
+    return {
+      companyName: companyName,
+      location: loc || 'Global Network Partner',
+      subLine: loc ? (refCode + ' \u00b7 ' + loc) : (refCode + ' \u00b7 Global Logistics Network'),
+      tier: tier,
+      refCode: refCode,
+      validText: validText,
+      validLabel: validLabel
+    };
+  }
+
+  var activeCredInfo = null;
+  var credBound = false;
+
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+
+  function credSlug(name) {
+    return String(name || 'member').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'member';
+  }
+
+  function downloadBadgeSvg() {
+    if (!activeCredInfo) return;
+    var svg = buildMemberBadgeSvg(activeCredInfo);
+    downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'partners-unlimited-badge-' + credSlug(activeCredInfo.companyName) + '.svg');
+  }
+
+  function downloadBadgePng() {
+    if (!activeCredInfo) return;
+    var svg = buildMemberBadgeSvg(activeCredInfo);
+    var scale = 2;
+    var w = 360 * scale;
+    var h = 124 * scale;
+    var canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    var ctx = canvas.getContext('2d');
+    var img = new Image();
+    var svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    var url = URL.createObjectURL(svgBlob);
+    img.onload = function () {
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      if (canvas.toBlob) {
+        canvas.toBlob(function (pngBlob) {
+          if (pngBlob) downloadBlob(pngBlob, 'partners-unlimited-badge-' + credSlug(activeCredInfo.companyName) + '.png');
+        }, 'image/png');
+      }
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      downloadBadgeSvg();
+    };
+    img.src = url;
+  }
+
+  function openCertificateWindow() {
+    if (!activeCredInfo) return;
+    var info = activeCredInfo;
+    var issued = fmtDateOnly(new Date().toISOString().slice(0, 10));
+    var tierHtml = info.tier
+      ? '<div class="meta-box"><span class="meta-k">Membership Tier</span><span class="meta-v">' + escapeXml(info.tier) + '</span></div>'
+      : '';
+    var html = [
+      '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">',
+      '<title>Certificate of Membership — ' + escapeXml(info.companyName) + '</title>',
+      '<style>',
+      '*{box-sizing:border-box}body{margin:0;background:#f1f5f9;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#0f172a;padding:28px 16px;-webkit-print-color-adjust:exact;print-color-adjust:exact}',
+      '.toolbar{max-width:880px;margin:0 auto 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}',
+      '.btn{background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:600;font-size:14px;cursor:pointer}.btn:hover{background:#6d28d9}',
+      '.sheet{max-width:880px;margin:0 auto;background:#fff;border-radius:18px;padding:22px;box-shadow:0 20px 50px -20px rgba(15,23,42,.2)}',
+      '.frame{border:2px solid #7c3aed;border-radius:12px;padding:44px 48px;position:relative;background:radial-gradient(80% 50% at 50% 0%,rgba(124,58,237,.07),transparent 70%)}',
+      '.inner-line{border:1px solid rgba(124,58,237,.22);border-radius:8px;padding:36px 32px;text-align:center}',
+      '.eyebrow{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#6d28d9;background:#f3eefe;border:1px solid rgba(124,58,237,.22);padding:5px 14px;border-radius:999px;margin-bottom:18px}',
+      'h1{margin:0 0 8px;font-size:30px;font-weight:800;letter-spacing:-.02em;color:#0b1220}',
+      '.sub{margin:0 0 28px;font-size:14px;color:#64748b}',
+      '.certify{font-size:13px;text-transform:uppercase;letter-spacing:.14em;color:#64748b;margin:0 0 12px;font-weight:600}',
+      '.company{font-size:28px;font-weight:800;color:#4c1d95;margin:0 0 6px;letter-spacing:-.02em}',
+      '.loc{font-size:15px;font-weight:600;color:#334155;margin:0 0 24px}',
+      '.statement{max-width:560px;margin:0 auto 30px;font-size:14.5px;line-height:1.65;color:#475569}',
+      '.meta{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-bottom:30px}',
+      '.meta-box{min-width:155px;padding:12px 16px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;text-align:center}',
+      '.meta-k{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:4px}',
+      '.meta-v{display:block;font-size:14px;font-weight:700;color:#0b1220}',
+      '.footer{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding-top:20px;border-top:1px solid #e2e8f0;text-align:left;font-size:12px;color:#64748b}',
+      '.issuer strong{display:block;color:#0b1220;font-size:13px;margin-bottom:2px}',
+      '@media print{body{background:#fff;padding:0}.toolbar{display:none}.sheet{box-shadow:none;padding:0;max-width:none}}',
+      '</style></head><body>',
+      '<div class="toolbar"><span style="font-size:13px;color:#475569;">Use <strong>Print / Save as PDF</strong> to save an official copy.</span><button class="btn" onclick="window.print()">Print / Save as PDF</button></div>',
+      '<div class="sheet"><div class="frame"><div class="inner-line">',
+      '<span class="eyebrow">Partners Unlimited Logistics Network</span>',
+      '<h1>Certificate of Membership</h1>',
+      '<p class="sub">Global Alliance of Vetted Independent Freight Forwarders</p>',
+      '<p class="certify">This is to certify that</p>',
+      '<p class="company">' + escapeXml(info.companyName) + '</p>',
+      '<p class="loc">' + escapeXml(info.location) + '</p>',
+      '<p class="statement">is an <strong>Active Verified Member</strong> in good standing of the Partners Unlimited Network, committed to the Network Code of Ethics, Annual Peer Quality Evaluation, and the Compulsory Financial Protection Program.</p>',
+      '<div class="meta">',
+      '<div class="meta-box"><span class="meta-k">Member Reference</span><span class="meta-v">' + escapeXml(info.refCode) + '</span></div>',
+      tierHtml,
+      '<div class="meta-box"><span class="meta-k">Valid Through</span><span class="meta-v">' + escapeXml(info.validText) + '</span></div>',
+      '<div class="meta-box"><span class="meta-k">Certificate Date</span><span class="meta-v">' + escapeXml(issued) + '</span></div>',
+      '</div>',
+      '<div class="footer"><div class="issuer"><strong>Partners Unlimited (HK) Pte Ltd</strong>Room 1702, 17/F Easey Commercial Building, 253-261 Hennessy Road, Wan Chai, Hong Kong</div><div style="text-align:right;"><strong style="color:#4c1d95;display:block;">Network Secretariat</strong>partnersunlimited.net</div></div>',
+      '</div></div></div></body></html>'
+    ].join('');
+    var w = window.open('', '_blank');
+    if (!w) {
+      showAlert('member-alert', 'Please allow pop-ups for this site to open and print your certificate.', 'info');
+      return;
+    }
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+  }
+
+  function setupCredentials(row, mem, renewal, days) {
+    var card = $('credentials-card');
+    var preview = $('badge-preview');
+    if (!card || !preview) return;
+    var status = String((mem && mem.member_status) || (row && row.status) || '').toLowerCase();
+    var isExpired = days != null && Number(days) < 0;
+    if (status !== 'active' || isExpired) {
+      card.hidden = true;
+      activeCredInfo = null;
+      return;
+    }
+    activeCredInfo = credentialInfo(row, mem, renewal);
+    preview.innerHTML = buildMemberBadgeSvg(activeCredInfo);
+    card.hidden = false;
+    if (!credBound) {
+      credBound = true;
+      if ($('btn-badge-png')) $('btn-badge-png').addEventListener('click', downloadBadgePng);
+      if ($('btn-badge-svg')) $('btn-badge-svg').addEventListener('click', downloadBadgeSvg);
+      if ($('btn-cert-print')) $('btn-cert-print').addEventListener('click', openCertificateWindow);
+    }
   }
 
   function fillEditForm(row) {
