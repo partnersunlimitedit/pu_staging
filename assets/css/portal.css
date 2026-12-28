@@ -240,7 +240,8 @@
 .portal-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: .93rem;
+  font-size: .92rem;
+  font-variant-numeric: tabular-nums;
 }
 .portal-table th,
 .portal-table td {
@@ -302,10 +303,10 @@
   background: #fff;
   color: #b91c1c;
   border: 1px solid #fecaca;
-  border-radius: 999px;
-  padding: .85rem 1.75rem;
+  border-radius: var(--radius-sm, 10px);
+  padding: .75rem 1.35rem;
   font-weight: 600;
-  font-size: .95rem;
+  font-size: .92rem;
   cursor: pointer;
 }
 .admin-btn-danger:hover { background: #fef2f2; }

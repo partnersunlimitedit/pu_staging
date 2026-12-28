@@ -862,6 +862,12 @@
     $('admin-count').textContent = membersCache.length
       ? ('Showing ' + rows.length + ' of ' + membersCache.length + ' member' + (membersCache.length === 1 ? '' : 's'))
       : 'No members loaded';
+    var kpiApps = $('kpi-open-apps');
+    if (kpiApps) {
+      var openAppsCount = membersCache.filter(isOpenWebsiteApplication).length;
+      kpiApps.hidden = openAppsCount === 0;
+      kpiApps.textContent = openAppsCount ? (openAppsCount + ' open') : '';
+    }
 
     if (!rows.length) {
       setListState('empty');

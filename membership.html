@@ -44,16 +44,35 @@
     </a>
     <nav class="main-nav" aria-label="Main">
       <ul>
-        <li><a href="index.html">Home</a></li>
-        <li><a href="about-us.html">About Us</a></li>
+        <li class="nav-dropdown" data-nav-dropdown>
+          <button type="button" class="nav-dropdown-btn" aria-expanded="false" aria-haspopup="true">
+            Network
+            <svg class="nav-dropdown-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="nav-dropdown-menu">
+            <a href="about-us.html">
+              <span class="nav-dropdown-title">About Us</span>
+              <span class="nav-dropdown-desc">Our mission, people-first values &amp; global community</span>
+            </a>
+            <a href="how-we-operate.html">
+              <span class="nav-dropdown-title">How We Operate</span>
+              <span class="nav-dropdown-desc">4 regional boards &amp; membership governance</span>
+            </a>
+            <a href="members-evaluation.html">
+              <span class="nav-dropdown-title">Members Evaluation</span>
+              <span class="nav-dropdown-desc">Annual peer review, ethics &amp; Debt Protection</span>
+            </a>
+          </div>
+        </li>
         <li><a href="membership.html" aria-current="page">Membership</a></li>
         <li><a href="directory.html">Member Directory</a></li>
-        <li><a href="members-evaluation.html">Members Evaluation</a></li>
-        <li><a href="how-we-operate.html">How We Operate</a></li>
         <li><a href="meetings.html">Meetings</a></li>
-        <li><a href="contact-us.html">Contact Us</a></li>
-        <li><a class="nav-cta" href="member-area.html">Member Area</a></li>
+        <li><a href="contact-us.html">Contact</a></li>
       </ul>
+      <div class="nav-actions">
+        <a class="nav-signin" href="member-area.html">Sign in</a>
+        <a class="nav-apply" href="apply.html">Apply to Join</a>
+      </div>
     </nav>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Toggle navigation">
       <svg class="icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -61,15 +80,19 @@
     </button>
   </div>
   <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile">
-    <a href="index.html">Home</a>
+    <p class="mobile-nav-group-label">Network</p>
     <a href="about-us.html">About Us</a>
-    <a href="membership.html" aria-current="page">Membership</a>
-    <a href="directory.html">Member Directory</a>
-    <a href="members-evaluation.html">Members Evaluation</a>
     <a href="how-we-operate.html">How We Operate</a>
-    <a href="meetings.html">Meetings</a>
+    <a href="members-evaluation.html">Members Evaluation</a>
+    <p class="mobile-nav-group-label">Explore</p>
+    <a href="membership.html" aria-current="page">Membership Rules</a>
+    <a href="directory.html">Member Directory</a>
+    <a href="meetings.html">Meetings (AGM)</a>
     <a href="contact-us.html">Contact Us</a>
-    <a class="mobile-nav-cta" href="member-area.html">Member Area</a>
+    <div class="mobile-nav-actions">
+      <a class="mobile-nav-signin" href="member-area.html">Sign in</a>
+      <a class="mobile-nav-cta" href="apply.html">Apply to Join</a>
+    </div>
   </nav>
 </header>
 
