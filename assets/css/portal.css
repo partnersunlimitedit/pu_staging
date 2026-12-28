@@ -209,6 +209,16 @@
   box-shadow: 0 0 0 4px rgba(124, 58, 237, .12);
 }
 .field-hint { font-weight: 500; color: var(--muted); font-size: .85rem; }
+.field-note { margin: .45rem 0 0; font-size: .85rem; }
+.admin-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+.admin-btn-block { width: 100%; }
 
 .edit-request {
   border: 1px solid var(--line-soft);
@@ -256,7 +266,9 @@
 .edit-diff-head { font-weight: 700; color: var(--ink-soft); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
 .edit-diff-old { color: var(--muted); white-space: pre-wrap; }
 .edit-diff-new { color: var(--ink); font-weight: 600; white-space: pre-wrap; }
-.edit-diff-changed .edit-diff-new { color: #6d28d9; }
+.edit-diff > .edit-diff-changed { color: var(--ink); font-weight: 600; }
+.edit-diff-changed .edit-diff-new,
+.edit-diff-new.edit-diff-changed { color: #6d28d9; }
 
 /* Modal + danger button (also used on member staff) */
 .admin-modal {

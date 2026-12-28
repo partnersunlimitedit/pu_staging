@@ -2124,7 +2124,6 @@
       var n = document.createElement('div');
       n.className = 'edit-diff-new';
       n.textContent = formatChangeVal(newV);
-      if (formatChangeVal(oldV) !== formatChangeVal(newV)) n.parentNode; // mark below
       wrap.appendChild(f);
       wrap.appendChild(o);
       wrap.appendChild(n);
@@ -2263,6 +2262,7 @@
     var auth = await requireAdmin();
     if (gate) gate.hidden = true;
     if (!auth) return;
+    if ($('edits-manage')) $('edits-manage').hidden = false;
 
     $('admin-signout-btn').addEventListener('click', signOut);
     $('edits-retry').addEventListener('click', loadEditRequests);
@@ -2717,6 +2717,7 @@
         $('apps-filter').value = show;
       }
     }
+    if (!params.get('id')) showAppsView('list');
     await Promise.all([loadApplications(), loadNotifyEmails()]);
     if (params.get('id')) {
       await openApplication(params.get('id'));

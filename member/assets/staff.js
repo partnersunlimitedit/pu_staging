@@ -120,6 +120,14 @@
       location.replace(PUAuth.urlFor('signIn'));
       return;
     }
+    var memRes = await client.rpc(RPC.myMembership);
+    var mem = (!memRes.error && memRes.data)
+      ? (Array.isArray(memRes.data) ? memRes.data[0] : memRes.data)
+      : null;
+    if (!mem || mem.my_role !== 'owner') {
+      location.replace(PUAuth.urlFor('memberHome'));
+      return;
+    }
     $('staff-gate').hidden = true;
     $('staff-content').hidden = false;
     if (PUAuth.applyMemberChrome) await PUAuth.applyMemberChrome(client);

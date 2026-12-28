@@ -175,13 +175,32 @@
     var web = $('mp-website');
     if (web) {
       web.textContent = '';
-      if (row && row.website) {
-        var a = document.createElement('a');
-        a.href = /^https?:\/\//i.test(row.website) ? row.website : ('https://' + row.website);
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.textContent = row.website;
-        web.appendChild(a);
+      var rawWeb = row && row.website ? String(row.website).trim() : '';
+      if (rawWeb) {
+        var safeHref = null;
+        if (!/\s/.test(rawWeb)) {
+          var candidate = /^https?:\/\//i.test(rawWeb)
+            ? rawWeb
+            : (/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::\d{1,5})?(?:[/?#].*)?$/i.test(rawWeb) ? ('https://' + rawWeb) : '');
+          if (candidate) {
+            try {
+              var parsed = new URL(candidate);
+              if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname && !parsed.username && !parsed.password) {
+                safeHref = parsed.href;
+              }
+            } catch (e) { safeHref = null; }
+          }
+        }
+        if (safeHref) {
+          var a = document.createElement('a');
+          a.href = safeHref;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = rawWeb;
+          web.appendChild(a);
+        } else {
+          web.textContent = rawWeb;
+        }
       } else {
         web.textContent = '—';
       }
