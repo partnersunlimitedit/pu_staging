@@ -137,6 +137,17 @@
     if (code === '42501') {
       return 'You are not authorized to do that.';
     }
+    if (code === '23505') {
+      if (/already on the list/i.test(msg)) {
+        return 'That email is already on the notification list.';
+      }
+      return 'That record already exists.';
+    }
+    if (code === 'P0001') {
+      if (/at least one notification email/i.test(msg)) {
+        return 'Keep at least one address so new applications are still noticed.';
+      }
+    }
     if (code === '23514') {
       return 'That value is not valid. Check the fields and try again.';
     }

@@ -6,6 +6,7 @@
 
   var client = PUAuth.createClient();
   var ready = false;
+  var expiryTimer = null;
 
   function $(id) { return document.getElementById(id); }
 
@@ -18,13 +19,19 @@
   }
 
   function showForm() {
+    var wasReady = ready;
     ready = true;
+    if (expiryTimer) {
+      clearTimeout(expiryTimer);
+      expiryTimer = null;
+    }
     $('sp-waiting').hidden = true;
     $('sp-fields').hidden = false;
+    if (!wasReady) showAlert('', null);
   }
 
   function showExpired() {
-    ready = false;
+    if (ready) return;
     $('sp-waiting').hidden = true;
     $('sp-fields').hidden = true;
     showAlert('This link is invalid or has expired. Request a new one from the sign-in page.', 'error');
@@ -44,11 +51,18 @@
       if (session) showForm();
       else {
         // Give the client a moment to parse tokens from the URL hash
-        setTimeout(async function () {
-          var s = await PUAuth.getSession(client);
-          if (s) showForm();
-          else showExpired();
-        }, 1500);
+        expiryTimer = setTimeout(async function () {
+          expiryTimer = null;
+          if (ready) return;
+          try {
+            var s = await PUAuth.getSession(client);
+            if (ready) return;
+            if (s) showForm();
+            else showExpired();
+          } catch (err) {
+            showExpired();
+          }
+        }, 2500);
       }
     } catch (e) {
       showExpired();

@@ -101,6 +101,18 @@
   margin-inline: auto;
 }
 .admin-state .btn { margin-top: .75rem; }
+.dir-state-title { font-size: 1.15rem; font-weight: 700; color: var(--ink); margin-bottom: .4rem; }
+.dir-spinner {
+  display: inline-block;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid var(--brand-soft);
+  border-top-color: var(--brand);
+  animation: dir-spin .8s linear infinite;
+  margin-bottom: .75rem;
+}
+@keyframes dir-spin { to { transform: rotate(360deg); } }
 
 .admin-page-head {
   display: flex;
@@ -514,6 +526,7 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-card:hover,
   .admin-btn-danger:hover { transform: none; }
+  .dir-spinner { animation-duration: 2.4s; }
 }
 
 .admin-note{font-size:.93rem;max-width:46rem;}
