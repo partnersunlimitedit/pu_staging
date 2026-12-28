@@ -73,6 +73,14 @@
     }).format(new Date());
   }
 
+  function hkDatePlusDays(offsetDays) {
+    var today = hkToday();
+    var ms = Date.parse(today + 'T00:00:00Z');
+    if (isNaN(ms)) return '';
+    var d = new Date(ms + Number(offsetDays || 0) * 86400000);
+    return d.toISOString().slice(0, 10);
+  }
+
   function daysUntilRenewal(renewalDate) {
     if (!renewalDate) return null;
     var day = String(renewalDate).slice(0, 10);
@@ -498,6 +506,9 @@
     var opts = {};
     if (listFilters.expiry === 'missing') opts.p_missing_renewal_only = true;
     else if (listFilters.expiry === 'expired') opts.p_expired_only = true;
+    if (listFilters.expireAfter && listFilters.expiry !== 'missing') {
+      opts.p_renewal_on_or_after = listFilters.expireAfter;
+    }
     if (listFilters.expireBefore && listFilters.expiry !== 'missing') {
       opts.p_renewal_on_or_before = listFilters.expireBefore;
     }
@@ -509,6 +520,17 @@
     return PUAuth.adminListMembers(client, listRpcOpts());
   }
 
+  function syncQuickPillsUi() {
+    var wrap = $('admin-quick-pills');
+    if (!wrap) return;
+    var activeKey = listFilters.quick || '';
+    wrap.querySelectorAll('[data-quick-filter]').forEach(function (btn) {
+      var on = btn.getAttribute('data-quick-filter') === activeKey;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
   function syncExpiryFilterUi() {
     var before = $('f-expire-before');
     if (!before) return;
@@ -517,20 +539,129 @@
     before.title = missing
       ? 'Date range does not apply when listing members with no expiry.'
       : '';
+    syncQuickPillsUi();
   }
 
   function resetListFilters() {
     listFilters.search = '';
     listFilters.status = '';
     listFilters.expiry = 'all';
+    listFilters.expireAfter = '';
     listFilters.expireBefore = '';
     listFilters.order = 'id';
+    listFilters.quick = 'all';
     if ($('f-search')) $('f-search').value = '';
     if ($('f-status')) $('f-status').value = '';
     if ($('f-expiry')) $('f-expiry').value = 'all';
     if ($('f-expire-before')) $('f-expire-before').value = '';
     if ($('f-sort')) $('f-sort').value = 'id';
     syncExpiryFilterUi();
+  }
+
+  function applyQuickFilter(key) {
+    listFilters.expiry = 'all';
+    listFilters.expireAfter = '';
+    listFilters.expireBefore = '';
+    if (key === 'all') {
+      resetListFilters();
+      loadMembers();
+      return;
+    }
+    listFilters.quick = key;
+    if (key === 'active') {
+      listFilters.status = 'active';
+      listFilters.order = 'id';
+    } else if (key === 'exp30' || key === 'exp60') {
+      var days = key === 'exp30' ? 30 : 60;
+      listFilters.status = '';
+      listFilters.expireAfter = hkToday();
+      listFilters.expireBefore = hkDatePlusDays(days);
+      listFilters.order = 'renewal_date_asc';
+    } else if (key === 'expired') {
+      listFilters.status = '';
+      listFilters.expiry = 'expired';
+      listFilters.order = 'renewal_date_asc';
+    } else if (key === 'missing') {
+      listFilters.status = '';
+      listFilters.expiry = 'missing';
+      listFilters.order = 'id';
+    }
+    if ($('f-status')) $('f-status').value = listFilters.status;
+    if ($('f-expiry')) $('f-expiry').value = listFilters.expiry;
+    if ($('f-expire-before')) $('f-expire-before').value = listFilters.expireBefore;
+    if ($('f-sort')) $('f-sort').value = listFilters.order;
+    syncExpiryFilterUi();
+    loadMembers();
+  }
+
+  function csvCell(val) {
+    var s = val == null ? '' : String(val);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    if (/[",\r\n]/.test(s)) {
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }
+
+  function exportFilteredMembersCsv() {
+    var rows = filteredMembers();
+    if (!rows.length) return;
+    var headers = [
+      'ID', 'Company Name', 'Status', 'Continent', 'Region', 'Country', 'City', 'Ports',
+      'Membership Tier', 'Expiry Date', 'Term (Years)', 'Days Until Expiry (HK)',
+      'Contact Person', 'Main Email', 'Directory Emails', 'Office Address',
+      'Principal Name', 'Principal Email', 'Principal Phone',
+      'Network Name', 'Network Email', 'Network Phone',
+      'Website', 'Updated At'
+    ];
+    var lines = [headers.map(csvCell).join(',')];
+    rows.forEach(function (m) {
+      var days = daysUntilRenewal(m.renewal_date);
+      var emailsFormatted = '';
+      if (window.MemberEmails) {
+        var erows = MemberEmails.rowsFromMember(m);
+        emailsFormatted = erows.length ? MemberEmails.formatList(erows) : '';
+      } else if (Array.isArray(m.emails)) {
+        emailsFormatted = m.emails.map(function (r) { return (r && r.email) || ''; }).filter(Boolean).join('; ');
+      }
+      var cols = [
+        m.id,
+        m.company_name,
+        m.status,
+        m.continent,
+        m.region,
+        m.country,
+        m.city,
+        portsToText(m.ports),
+        m.membership_tier,
+        toDateInput(m.renewal_date),
+        m.membership_term_years != null ? m.membership_term_years : '',
+        days != null ? days : '',
+        m.contact_person,
+        m.email,
+        emailsFormatted,
+        m.address,
+        m.principal_name,
+        m.principal_email,
+        m.principal_phone,
+        m.network_name,
+        m.network_email,
+        m.network_phone,
+        m.website,
+        toDateInput(m.updated_at)
+      ];
+      lines.push(cols.map(csvCell).join(','));
+    });
+    var csv = '\uFEFF' + lines.join('\r\n') + '\r\n';
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'pu-members-' + hkToday() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
   }
 
   async function fetchMemberById(id) {
@@ -644,7 +775,7 @@
   /* ---------- MEMBERS PAGE ---------- */
   var membersCache = [];
   var currentMember = null;
-  var listFilters = { search: '', status: '', expiry: 'all', expireBefore: '', order: 'id' };
+  var listFilters = { search: '', status: '', expiry: 'all', expireAfter: '', expireBefore: '', order: 'id', quick: 'all' };
   var pendingExpiryAction = null;
 
   function syncApproveButton() {
@@ -754,6 +885,14 @@
     var st = listFilters.status || '';
     return membersCache.filter(function (m) {
       if (st && m.status !== st) return false;
+      if (listFilters.expireAfter) {
+        var dAfter = toDateInput(m.renewal_date);
+        if (!dAfter || dAfter < listFilters.expireAfter) return false;
+      }
+      if (listFilters.expireBefore && listFilters.expiry !== 'missing') {
+        var dBefore = toDateInput(m.renewal_date);
+        if (!dBefore || dBefore > listFilters.expireBefore) return false;
+      }
       if (!q) return true;
       var emailList = '';
       if (Array.isArray(m.emails)) {
@@ -812,6 +951,7 @@
         if (listFilters.search) p.set('q', listFilters.search);
         if (listFilters.status) p.set('status', listFilters.status);
         if (listFilters.expiry && listFilters.expiry !== 'all') p.set('expiry', listFilters.expiry);
+        if (listFilters.expireAfter) p.set('after', listFilters.expireAfter);
         if (listFilters.expireBefore) p.set('before', listFilters.expireBefore);
         if (listFilters.order && listFilters.order !== 'id') p.set('sort', listFilters.order);
       }
@@ -856,14 +996,16 @@
 
     var anyFilter = !!(listFilters.search || listFilters.status ||
       (listFilters.expiry && listFilters.expiry !== 'all') ||
+      listFilters.expireAfter ||
       listFilters.expireBefore ||
       (listFilters.order && listFilters.order !== 'id'));
     if ($('f-reset')) $('f-reset').disabled = !anyFilter;
+    if ($('admin-export-csv-btn')) $('admin-export-csv-btn').disabled = !rows.length;
     $('admin-count').textContent = membersCache.length
       ? ('Showing ' + rows.length + ' of ' + membersCache.length + ' member' + (membersCache.length === 1 ? '' : 's'))
       : 'No members loaded';
     var kpiApps = $('kpi-open-apps');
-    if (kpiApps) {
+    if (kpiApps && !anyFilter) {
       var openAppsCount = membersCache.filter(isOpenWebsiteApplication).length;
       kpiApps.hidden = openAppsCount === 0;
       kpiApps.textContent = openAppsCount ? (openAppsCount + ' open') : '';
@@ -1096,10 +1238,17 @@
       loadMembers();
     });
     $('f-search').addEventListener('input', function () { listFilters.search = $('f-search').value; renderList(); });
-    $('f-status').addEventListener('change', function () { listFilters.status = $('f-status').value; renderList(); });
+    $('f-status').addEventListener('change', function () {
+      listFilters.status = $('f-status').value;
+      listFilters.quick = listFilters.status === 'active' && !listFilters.expireAfter && !listFilters.expireBefore && listFilters.expiry === 'all' ? 'active' : (listFilters.status ? '' : 'all');
+      syncQuickPillsUi();
+      renderList();
+    });
     if ($('f-expiry')) {
       $('f-expiry').addEventListener('change', function () {
         listFilters.expiry = $('f-expiry').value || 'all';
+        listFilters.expireAfter = '';
+        listFilters.quick = listFilters.expiry === 'expired' ? 'expired' : (listFilters.expiry === 'missing' ? 'missing' : '');
         syncExpiryFilterUi();
         loadMembers();
       });
@@ -1107,6 +1256,9 @@
     if ($('f-expire-before')) {
       $('f-expire-before').addEventListener('change', function () {
         listFilters.expireBefore = $('f-expire-before').value || '';
+        listFilters.expireAfter = '';
+        listFilters.quick = '';
+        syncQuickPillsUi();
         loadMembers();
       });
     }
@@ -1120,6 +1272,16 @@
       resetListFilters();
       loadMembers();
     });
+    if ($('admin-quick-pills')) {
+      $('admin-quick-pills').querySelectorAll('[data-quick-filter]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          applyQuickFilter(btn.getAttribute('data-quick-filter') || 'all');
+        });
+      });
+    }
+    if ($('admin-export-csv-btn')) {
+      $('admin-export-csv-btn').addEventListener('click', exportFilteredMembersCsv);
+    }
     if ($('m-renewal')) {
       $('m-renewal').addEventListener('input', updateExpiryHint);
       $('m-renewal').addEventListener('change', updateExpiryHint);
@@ -1232,6 +1394,9 @@
         $('f-expiry').value = ex;
       }
     }
+    if (params.get('after')) {
+      listFilters.expireAfter = params.get('after');
+    }
     if (params.get('before') && $('f-expire-before')) {
       listFilters.expireBefore = params.get('before');
       $('f-expire-before').value = listFilters.expireBefore;
@@ -1243,6 +1408,10 @@
         $('f-sort').value = sort;
       }
     }
+    if (listFilters.expiry === 'expired') listFilters.quick = 'expired';
+    else if (listFilters.expiry === 'missing') listFilters.quick = 'missing';
+    else if (listFilters.status === 'active' && !listFilters.expireBefore && !listFilters.expireAfter) listFilters.quick = 'active';
+    else if (listFilters.expireAfter || listFilters.expireBefore || listFilters.status) listFilters.quick = '';
     syncExpiryFilterUi();
 
     function openExpiryModal(action, title, body, confirmLabel, confirmClass) {

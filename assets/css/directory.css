@@ -2,12 +2,96 @@
    Member Directory (directory.html)
    Uses the design tokens from style.css
    ============================================================ */
+.dir-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.75rem;
+}
+.dir-stats[hidden] { display: none; }
+.dir-stat-item {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+}
+.dir-stat-num {
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-ink);
+  line-height: 1.15;
+}
+.dir-stat-label {
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.dir-region-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1.35rem;
+}
+.dir-region-pills[hidden] { display: none; }
+.dir-region-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .42rem;
+  padding: .46rem .85rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink-soft);
+  font-size: .84rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease, transform .16s ease;
+}
+.dir-region-pill:hover {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+.dir-region-pill.is-active {
+  background: var(--brand);
+  border-color: var(--brand-dark);
+  color: #fff;
+  box-shadow: 0 4px 12px -4px rgba(124, 58, 237, .45);
+}
+.dir-region-pill-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .08rem .45rem;
+  border-radius: 999px;
+  font-size: .74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-soft);
+  color: var(--muted);
+}
+.dir-region-pill:hover .dir-region-pill-count {
+  background: rgba(124, 58, 237, .14);
+  color: var(--brand-ink);
+}
+.dir-region-pill.is-active .dir-region-pill-count {
+  background: rgba(255, 255, 255, .22);
+  color: #fff;
+}
+
 .dir-filters {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
   gap: 1.25rem;
   align-items: end;
-  margin-top: 2.25rem;
+  margin-top: 1.25rem;
   background: #fff;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-lg);
@@ -229,6 +313,15 @@
 }
 .dir-card-actions .dir-action-wa:hover svg {
   color: #15803d;
+}
+.dir-card-actions .dir-action-vcard svg {
+  color: var(--brand);
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .dir-stats { grid-template-columns: 1fr; gap: .65rem; }
+  .dir-stat-item { flex-direction: row; align-items: baseline; justify-content: space-between; padding: .85rem 1.1rem; }
 }
 
 /* Public visitor locked contact teaser (members-only privacy gate) */

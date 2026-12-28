@@ -65,6 +65,12 @@
           <h1 class="section-title" style="margin-bottom:.35rem;">Members</h1>
           <p class="muted" id="admin-count">Loading…</p>
         </div>
+        <div class="admin-head-actions">
+          <button type="button" class="btn btn-outline" id="admin-export-csv-btn" disabled title="Export currently displayed members to CSV">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV
+          </button>
+        </div>
       </div>
 
       <div class="admin-dash" aria-label="Admin dashboard">
@@ -100,6 +106,15 @@
       </div>
 
       <div id="admin-alert" class="admin-alert" hidden role="alert"></div>
+
+      <div class="admin-quick-pills" id="admin-quick-pills" role="group" aria-label="Quick renewal and status filters">
+        <button type="button" class="admin-quick-pill is-active" data-quick-filter="all" aria-pressed="true">All members</button>
+        <button type="button" class="admin-quick-pill" data-quick-filter="active" aria-pressed="false">Active only</button>
+        <button type="button" class="admin-quick-pill" data-quick-filter="exp30" aria-pressed="false">Expiring &le; 30 days</button>
+        <button type="button" class="admin-quick-pill" data-quick-filter="exp60" aria-pressed="false">Expiring &le; 60 days</button>
+        <button type="button" class="admin-quick-pill" data-quick-filter="expired" aria-pressed="false">Expired</button>
+        <button type="button" class="admin-quick-pill" data-quick-filter="missing" aria-pressed="false">Missing expiry</button>
+      </div>
 
       <form class="admin-filters" id="admin-filters" aria-label="Filter members" onsubmit="return false;">
         <div class="field">

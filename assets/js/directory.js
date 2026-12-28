@@ -29,7 +29,12 @@
     error: document.getElementById('dir-error'),
     retry: document.getElementById('dir-retry'),
     grid: document.getElementById('dir-grid'),
-    sessionNote: document.getElementById('dir-session-note')
+    sessionNote: document.getElementById('dir-session-note'),
+    statsWrap: document.getElementById('dir-stats'),
+    statMembers: document.getElementById('dir-stat-members'),
+    statCountries: document.getElementById('dir-stat-countries'),
+    statPorts: document.getElementById('dir-stat-ports'),
+    regionPills: document.getElementById('dir-region-pills')
   };
   if (!els.grid) return;
 
@@ -184,6 +189,92 @@
     var company = (m.company_name || 'your team').trim();
     var text = 'Hi ' + primaryContactName(m) + ', reaching out via the Partners Unlimited Member Directory regarding a shipment / rate inquiry with ' + company + '.';
     return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text);
+  }
+
+  function vcardEscape(val) {
+    return String(val == null ? '' : val)
+      .replace(/\\/g, '\\\\')
+      .replace(/\r\n|\r|\n/g, '\\n')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,');
+  }
+
+  function buildVCard(m, labeled) {
+    var company = (m.company_name || 'Partners Unlimited Member').trim();
+    var contact = (m.network_name || m.contact_person || m.principal_name || '').trim();
+    var fn = contact ? (contact + ' (' + company + ')') : company;
+    var lines = [
+      'BEGIN:VCARD',
+      'VERSION:3.0',
+      'FN:' + vcardEscape(fn),
+      'N:' + vcardEscape(contact || company) + ';;;;',
+      'ORG:' + vcardEscape(company)
+    ];
+    if (contact) lines.push('TITLE:Partners Unlimited Network Contact');
+
+    var seenEmails = {};
+    function pushEmail(addr) {
+      var clean = safeEmail(addr);
+      if (!clean) return;
+      var k = clean.toLowerCase();
+      if (seenEmails[k]) return;
+      seenEmails[k] = true;
+      lines.push('EMAIL;TYPE=INTERNET,WORK:' + vcardEscape(clean));
+    }
+    if (labeled && labeled.length) {
+      labeled.forEach(function (item) { pushEmail(item.email); });
+    }
+    pushEmail(m.email);
+    pushEmail(m.network_email);
+    pushEmail(m.principal_email);
+
+    var seenPhones = {};
+    function pushPhone(raw) {
+      var p = safePhone(raw);
+      if (!p) {
+        var digits = whatsappDigits(raw);
+        if (digits) p = '+' + digits;
+      }
+      if (!p) return;
+      var key = p.replace(/\D/g, '');
+      if (!key || seenPhones[key]) return;
+      seenPhones[key] = true;
+      lines.push('TEL;TYPE=WORK,VOICE:' + vcardEscape(p));
+    }
+    pushPhone(m.network_phone);
+    pushPhone(m.principal_phone);
+
+    var addr = (m.address || '').trim();
+    var city = (m.city || '').trim();
+    var country = (m.country || '').trim();
+    if (addr || city || country) {
+      lines.push('ADR;TYPE=WORK:;;' + vcardEscape(addr) + ';' + vcardEscape(city) + ';;;' + vcardEscape(country));
+    }
+    var u = safeUrl(m.website);
+    if (u) lines.push('URL:' + vcardEscape(u.href));
+
+    var locNote = [city, country].filter(Boolean).join(', ');
+    lines.push('NOTE:' + vcardEscape('Partners Unlimited Logistics Network Member' + (locNote ? ' — ' + locNote : '')));
+    lines.push('END:VCARD');
+    return lines.join('\r\n') + '\r\n';
+  }
+
+  function downloadVCard(m, labeled) {
+    var vcf = buildVCard(m, labeled);
+    var slug = String(m.company_name || 'member')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48) || 'member';
+    var blob = new Blob([vcf], { type: 'text/vcard;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'pu-' + slug + '.vcf';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
   }
 
   var EMAIL_LABELS = { main: 'Main', import: 'Import', export: 'Export' };
@@ -429,6 +520,72 @@
 
     var inContinent = members.filter(function (m) { return !f.continent || eqi(m.continent, f.continent); });
     fillSelect(els.country, 'All countries', uniqSorted(inContinent.map(function (m) { return m.country; })), f.country);
+    renderRegionPills();
+  }
+
+  function updateNetworkStats() {
+    if (!els.statsWrap) return;
+    if (!members.length) {
+      els.statsWrap.hidden = true;
+      return;
+    }
+    var countries = uniqSorted(members.map(function (m) { return (m.country || '').trim(); }));
+    var portList = [];
+    members.forEach(function (m) {
+      if (Array.isArray(m.ports)) {
+        m.ports.forEach(function (p) {
+          var s = String(p || '').trim();
+          if (s) portList.push(s);
+        });
+      }
+    });
+    var ports = uniqSorted(portList);
+    if (els.statMembers) els.statMembers.textContent = String(members.length);
+    if (els.statCountries) els.statCountries.textContent = String(countries.length);
+    if (els.statPorts) els.statPorts.textContent = String(ports.length);
+    els.statsWrap.hidden = false;
+  }
+
+  function renderRegionPills() {
+    if (!els.regionPills) return;
+    els.regionPills.innerHTML = '';
+    if (!members.length) {
+      els.regionPills.hidden = true;
+      return;
+    }
+    var counts = {};
+    members.forEach(function (m) {
+      var c = (m.continent || '').trim();
+      if (!c) return;
+      counts[c] = (counts[c] || 0) + 1;
+    });
+    var continents = Object.keys(counts).sort(function (a, b) { return a.localeCompare(b); });
+    if (!continents.length) {
+      els.regionPills.hidden = true;
+      return;
+    }
+    var active = els.continent.value || '';
+
+    function makePill(label, count, value) {
+      var isSelected = (!value && !active) || (!!value && eqi(value, active));
+      var btn = el('button', 'dir-region-pill' + (isSelected ? ' is-active' : ''));
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+      btn.appendChild(document.createTextNode(label + ' '));
+      btn.appendChild(el('span', 'dir-region-pill-count', String(count)));
+      btn.addEventListener('click', function () {
+        els.continent.value = value;
+        els.country.value = '';
+        onChange();
+      });
+      return btn;
+    }
+
+    els.regionPills.appendChild(makePill('All regions', members.length, ''));
+    continents.forEach(function (c) {
+      els.regionPills.appendChild(makePill(c, counts[c], c));
+    });
+    els.regionPills.hidden = false;
   }
 
   // Select the option matching `want` regardless of letter case; returns false if none.
@@ -471,6 +628,7 @@
   var lockSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
   var sendSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>';
   var waSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
+  var vcardSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>';
 
   function companyInitials(name) {
     var words = String(name || '').replace(/[^a-zA-Z0-9\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
@@ -582,7 +740,8 @@
     } else {
       var quoteEmail = primaryInquiryEmail(m, labeled);
       var waDigits = whatsappDigits(m.network_phone) || whatsappDigits(m.principal_phone);
-      if (quoteEmail || waDigits) {
+      var hasVcardData = !!(quoteEmail || waDigits || person || address || principal || networkName || networkEmail || networkPhone || u);
+      if (quoteEmail || waDigits || hasVcardData) {
         var actions = el('div', 'dir-card-actions');
         if (quoteEmail) {
           var quoteBtn = el('a', 'btn btn-primary dir-action-btn dir-action-quote');
@@ -601,6 +760,17 @@
           waBtn.appendChild(document.createTextNode('WhatsApp'));
           waBtn.setAttribute('aria-label', 'Message ' + (m.company_name || 'member') + ' on WhatsApp (opens in a new tab)');
           actions.appendChild(waBtn);
+        }
+        if (hasVcardData) {
+          var vcardBtn = el('button', 'btn btn-outline dir-action-btn dir-action-vcard');
+          vcardBtn.type = 'button';
+          vcardBtn.innerHTML = vcardSvg;
+          vcardBtn.appendChild(document.createTextNode('Save Contact'));
+          vcardBtn.setAttribute('aria-label', 'Save business card (.vcf) for ' + (m.company_name || 'member'));
+          vcardBtn.addEventListener('click', function () {
+            downloadVCard(m, labeled);
+          });
+          actions.appendChild(vcardBtn);
         }
         li.appendChild(actions);
       }
@@ -667,6 +837,7 @@
       .then(function (rows) {
         clearTimeout(timer);
         members = Array.isArray(rows) ? rows : [];
+        updateNetworkStats();
         // Apply filters from the address bar, e.g. directory.html?country=China&q=port
         var p = new URLSearchParams(location.search);
         els.continent.innerHTML = '';
