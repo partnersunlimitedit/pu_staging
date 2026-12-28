@@ -404,15 +404,29 @@
   /* ---------- rendering ---------- */
   var pinSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
 
+  function companyInitials(name) {
+    var words = String(name || '').replace(/[^a-zA-Z0-9\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return 'PU';
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
+  }
+
   function card(m) {
     var li = el('li', 'dir-card');
+    var head = el('div', 'dir-card-head');
+    var avatar = el('span', 'dir-avatar', companyInitials(m.company_name));
+    avatar.setAttribute('aria-hidden', 'true');
+    var titleWrap = el('div', 'dir-card-titles');
     var loc = el('p', 'dir-card-loc');
     loc.innerHTML = pinSvg;
     var locParts = [m.city, m.country].map(function (v) { return (v || '').trim(); }).filter(Boolean);
     var locText = locParts.join(', ');
     loc.appendChild(document.createTextNode(locText));
-    li.appendChild(loc);
-    li.appendChild(el('h3', null, m.company_name));
+    titleWrap.appendChild(loc);
+    titleWrap.appendChild(el('h3', null, m.company_name));
+    head.appendChild(avatar);
+    head.appendChild(titleWrap);
+    li.appendChild(head);
 
     var dl = el('dl', 'dir-meta');
     // Skip empty rows and rows that only repeat the location label above the name.
@@ -430,7 +444,16 @@
       dl.appendChild(d);
     }
     row('City', m.city); // shown only if it isn't already in the location label
-    row('Ports', Array.isArray(m.ports) && m.ports.length ? m.ports.join(', ') : '');
+    var cleanPorts = Array.isArray(m.ports)
+      ? m.ports.map(function (p) { return String(p || '').trim(); }).filter(Boolean)
+      : [];
+    if (cleanPorts.length) {
+      var portWrap = el('span', 'dir-port-list');
+      cleanPorts.forEach(function (port) {
+        portWrap.appendChild(el('span', 'dir-port-chip', port));
+      });
+      row('Ports', null, portWrap);
+    }
     var u = safeUrl(m.website);
     if (u) {
       var a = el('a', null, u.hostname.replace(/^www\./, ''));

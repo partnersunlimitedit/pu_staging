@@ -36,16 +36,35 @@
     </a>
     <nav class="main-nav" aria-label="Main">
       <ul>
-        <li><a href="index.html" aria-current="page">Home</a></li>
-        <li><a href="about-us.html">About Us</a></li>
+        <li class="nav-dropdown" data-nav-dropdown>
+          <button type="button" class="nav-dropdown-btn" aria-expanded="false" aria-haspopup="true">
+            Network
+            <svg class="nav-dropdown-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="nav-dropdown-menu">
+            <a href="about-us.html">
+              <span class="nav-dropdown-title">About Us</span>
+              <span class="nav-dropdown-desc">Our mission, people-first values &amp; global community</span>
+            </a>
+            <a href="how-we-operate.html">
+              <span class="nav-dropdown-title">How We Operate</span>
+              <span class="nav-dropdown-desc">4 regional boards &amp; membership governance</span>
+            </a>
+            <a href="members-evaluation.html">
+              <span class="nav-dropdown-title">Members Evaluation</span>
+              <span class="nav-dropdown-desc">Annual peer review, ethics &amp; Debt Protection</span>
+            </a>
+          </div>
+        </li>
         <li><a href="membership.html">Membership</a></li>
         <li><a href="directory.html">Member Directory</a></li>
-        <li><a href="members-evaluation.html">Members Evaluation</a></li>
-        <li><a href="how-we-operate.html">How We Operate</a></li>
         <li><a href="meetings.html">Meetings</a></li>
-        <li><a href="contact-us.html">Contact Us</a></li>
-        <li><a class="nav-cta" href="member-area.html">Member Area</a></li>
+        <li><a href="contact-us.html">Contact</a></li>
       </ul>
+      <div class="nav-actions">
+        <a class="nav-signin" href="member-area.html">Sign in</a>
+        <a class="nav-apply" href="apply.html">Apply to Join</a>
+      </div>
     </nav>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Toggle navigation">
       <svg class="icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -53,15 +72,19 @@
     </button>
   </div>
   <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile">
-    <a href="index.html" aria-current="page">Home</a>
+    <p class="mobile-nav-group-label">Network</p>
     <a href="about-us.html">About Us</a>
-    <a href="membership.html">Membership</a>
-    <a href="directory.html">Member Directory</a>
-    <a href="members-evaluation.html">Members Evaluation</a>
     <a href="how-we-operate.html">How We Operate</a>
-    <a href="meetings.html">Meetings</a>
+    <a href="members-evaluation.html">Members Evaluation</a>
+    <p class="mobile-nav-group-label">Explore</p>
+    <a href="membership.html">Membership Rules</a>
+    <a href="directory.html">Member Directory</a>
+    <a href="meetings.html">Meetings (AGM)</a>
     <a href="contact-us.html">Contact Us</a>
-    <a class="mobile-nav-cta" href="member-area.html">Member Area</a>
+    <div class="mobile-nav-actions">
+      <a class="mobile-nav-signin" href="member-area.html">Sign in</a>
+      <a class="mobile-nav-cta" href="apply.html">Apply to Join</a>
+    </div>
   </nav>
 </header>
 
@@ -77,10 +100,35 @@
     </div>
     <div class="container">
       <div class="hero-content" data-reveal>
-        <p class="hero-eyebrow">Partners Unlimited</p>
+        <p class="hero-eyebrow">Global Freight Forwarding Network</p>
         <h1>Your Gateway to<br>Global Partnerships</h1>
-        <p class="hero-sub">We are large enough to handle<br>any job small enough to care</p>
-        <a class="btn btn-primary" href="membership.html">Join Us</a>
+        <p class="hero-sub">A vetted alliance of mid-size logistics providers — large enough to handle global trade lanes, personal enough to treat every partner as an equal stakeholder.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="apply.html">Apply for Membership</a>
+          <a class="btn btn-outline-light" href="directory.html">Explore Member Directory
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="container hero-stats-wrap">
+      <div class="hero-stats" data-reveal>
+        <div class="hero-stat">
+          <p class="hero-stat-value"><span class="hero-stat-dot" aria-hidden="true"></span>4 Global Regions</p>
+          <p class="hero-stat-label">Americas, Asia-Pacific, EU &amp; Africa-Mideast governance</p>
+        </div>
+        <div class="hero-stat">
+          <p class="hero-stat-value"><span class="hero-stat-dot" aria-hidden="true"></span>Capped Markets</p>
+          <p class="hero-stat-label">Max 4 members per country (6 in China, USA &amp; India)</p>
+        </div>
+        <div class="hero-stat">
+          <p class="hero-stat-value"><span class="hero-stat-dot" aria-hidden="true"></span>Debt Protection</p>
+          <p class="hero-stat-label">Compulsory fund covering qualifying inter-member invoices</p>
+        </div>
+        <div class="hero-stat">
+          <p class="hero-stat-value"><span class="hero-stat-dot" aria-hidden="true"></span>Peer Evaluation</p>
+          <p class="hero-stat-label">Annual quality benchmark across operations &amp; accounting</p>
+        </div>
       </div>
     </div>
   </section>
@@ -111,27 +159,63 @@
       <div class="why-grid">
         <article class="why-card" data-reveal>
           <div class="why-card-media"><img src="assets/img/why-business-opportunities.jpg" alt="Promoting Business Opportunities" width="370" height="270" loading="lazy"></div>
-          <div class="why-card-body"><h3>Promoting Business Opportunities</h3></div>
+          <div class="why-card-body">
+            <div class="why-card-head">
+              <span class="why-card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+              <h3>Promoting Business Opportunities</h3>
+            </div>
+            <p class="why-card-desc">Develop bilateral trade lanes and reciprocal cargo opportunities with vetted independent partners worldwide.</p>
+          </div>
         </article>
         <article class="why-card" data-reveal>
           <div class="why-card-media"><img src="assets/img/why-efficiency.jpg" alt="Efficiency and Effectiveness" width="370" height="270" loading="lazy"></div>
-          <div class="why-card-body"><h3>Efficiency and Effectiveness</h3></div>
+          <div class="why-card-body">
+            <div class="why-card-head">
+              <span class="why-card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+              <h3>Efficiency and Effectiveness</h3>
+            </div>
+            <p class="why-card-desc">Streamlined communication and accountable operational standards keep shipments moving without friction.</p>
+          </div>
         </article>
         <article class="why-card" data-reveal>
           <div class="why-card-media"><img src="assets/img/why-people-first.jpg" alt="People-First Approach" width="370" height="270" loading="lazy"></div>
-          <div class="why-card-body"><h3>People-First Approach</h3></div>
+          <div class="why-card-body">
+            <div class="why-card-head">
+              <span class="why-card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+              <h3>People-First Approach</h3>
+            </div>
+            <p class="why-card-desc">Direct decision-maker relationships built through annual AGMs, bilateral meetings, and shared governance.</p>
+          </div>
         </article>
         <article class="why-card" data-reveal>
           <div class="why-card-media"><img src="assets/img/why-market-growth.jpg" alt="Market Awareness and Growth" width="370" height="270" loading="lazy"></div>
-          <div class="why-card-body"><h3>Market Awareness and Growth</h3></div>
+          <div class="why-card-body">
+            <div class="why-card-head">
+              <span class="why-card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg></span>
+              <h3>Market Awareness and Growth</h3>
+            </div>
+            <p class="why-card-desc">Expand your global footprint with protected country caps that prevent overcrowded internal competition.</p>
+          </div>
         </article>
         <article class="why-card" data-reveal>
           <div class="why-card-media"><img src="assets/img/why-financial-security.jpg" alt="Financial Security" width="370" height="270" loading="lazy"></div>
-          <div class="why-card-body"><h3>Financial Security</h3></div>
+          <div class="why-card-body">
+            <div class="why-card-head">
+              <span class="why-card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
+              <h3>Financial Security</h3>
+            </div>
+            <p class="why-card-desc">Trade with confidence backed by our compulsory Debt Protection Fund for qualifying inter-member transactions.</p>
+          </div>
         </article>
         <article class="why-card" data-reveal>
           <div class="why-card-media"><img src="assets/img/why-full-assistance.jpg" alt="Full Assistance" width="370" height="270" loading="lazy"></div>
-          <div class="why-card-body"><h3>Full Assistance</h3></div>
+          <div class="why-card-body">
+            <div class="why-card-head">
+              <span class="why-card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+              <h3>Full Assistance</h3>
+            </div>
+            <p class="why-card-desc">Dedicated network coordination and Regional Advisory Board representation whenever your team needs support.</p>
+          </div>
         </article>
       </div>
       <div style="text-align:center; margin-top:2.75rem;" data-reveal>
@@ -159,28 +243,36 @@
         </div>
         <div class="feature-grid">
           <div class="feature" data-reveal>
-            <img src="assets/img/icon-equal-acceptance.jpg" alt="" width="36" height="21" loading="lazy">
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/></svg>
+            </span>
             <div>
               <h3>Equal Acceptance</h3>
               <p>Every member is treated equally and enjoys the same privileges within our network.</p>
             </div>
           </div>
           <div class="feature" data-reveal>
-            <img src="assets/img/icon-debt-protection.jpg" alt="" width="32" height="32" loading="lazy">
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            </span>
             <div>
               <h3>Debt Protection Fund</h3>
               <p>Our compulsory Debt Protection Program offers peace of mind by covering non-disputed unpaid invoices among members.</p>
             </div>
           </div>
           <div class="feature" data-reveal>
-            <img src="assets/img/icon-regionalization.jpg" alt="" width="32" height="32" loading="lazy">
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+            </span>
             <div>
               <h3>Regionalization</h3>
               <p>Our network is organized into regions, allowing for localized expertise while maintaining a global reach.</p>
             </div>
           </div>
           <div class="feature" data-reveal>
-            <img src="assets/img/icon-evaluation.jpg" alt="" width="32" height="27" loading="lazy">
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </span>
             <div>
               <h3>Annual Members Evaluation</h3>
               <p>We ensure that all members maintain high standards of performance through our annual evaluation program.</p>
