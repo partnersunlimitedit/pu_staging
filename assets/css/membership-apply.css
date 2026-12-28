@@ -199,6 +199,24 @@
   overflow: hidden;
 }
 
+@media (max-width: 640px) {
+  .apply-form .field input[type="text"],
+  .apply-form .field input[type="email"],
+  .apply-form .field input[type="url"],
+  .apply-form .field input[type="number"],
+  .apply-form .field input[type="file"],
+  .apply-form .field select,
+  .apply-form .field textarea {
+    font-size: 16px;
+  }
+  .apply-form .field input[type="text"],
+  .apply-form .field input[type="email"],
+  .apply-form .field input[type="url"],
+  .apply-form .field select { min-height: 46px; }
+  .apply-check { min-height: 44px; align-items: center; }
+  .apply-check input { width: 1.25rem; height: 1.25rem; margin-top: 0; }
+  .apply-actions .btn { width: 100%; min-height: 48px; }
+}
 .apply-spin {
   display: inline-block;
   width: 1em;

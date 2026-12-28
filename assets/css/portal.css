@@ -174,8 +174,44 @@
 @media (max-width: 720px) {
   .member-grid { grid-template-columns: 1fr; }
   .member-dl div { grid-template-columns: 1fr; gap: .2rem; }
-  .member-bar-actions { width: 100%; }
-  .member-bar-actions .btn { flex: 1 1 calc(50% - .6rem); }
+
+  /* Compact sticky portal bar: logo row + one horizontally swipeable action strip. */
+  .member-bar-inner {
+    min-height: 0;
+    gap: .5rem;
+    padding-block: .5rem .45rem;
+  }
+  .member-brand img { height: 34px; }
+  .member-bar-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: .45rem;
+    margin-inline: -1.25rem;
+    padding: .1rem 1.25rem .2rem;
+    width: calc(100% + 2.5rem);
+  }
+  .member-bar-actions::-webkit-scrollbar { display: none; }
+  .member-bar-actions .btn {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: .5rem .95rem;
+  }
+
+  /* iOS Safari zooms the page when a focused field is < 16px. */
+  .member-form-grid select,
+  .member-form-grid input,
+  .member-form-grid textarea,
+  .field input,
+  .field select,
+  .field textarea {
+    font-size: 16px;
+  }
+  .member-form-grid select,
+  .member-form-grid input { min-height: 46px; }
+  .member-cred-actions .btn { flex: 1 1 100%; min-height: 44px; }
 }
 
 .portal-text-btn {
@@ -291,8 +327,8 @@
   margin: .75rem 0;
 }
 .edit-diff-head { font-weight: 700; color: var(--ink-soft); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
-.edit-diff-old { color: var(--muted); white-space: pre-wrap; }
-.edit-diff-new { color: var(--ink); font-weight: 600; white-space: pre-wrap; }
+.edit-diff-old { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.edit-diff-new { color: var(--ink); font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
 .edit-diff > .edit-diff-changed { color: var(--ink); font-weight: 600; }
 .edit-diff-changed .edit-diff-new,
 .edit-diff-new.edit-diff-changed { color: #6d28d9; }
@@ -345,8 +381,35 @@
 @media (max-width: 720px) {
   .member-form-grid { grid-template-columns: 1fr; }
   .member-span-2 { grid-column: auto; }
-  .edit-diff { grid-template-columns: 1fr; }
   .portal-table { display: block; overflow-x: auto; }
+
+  /* Pending-edit diff: drop the 3-column header row; label each value inline. */
+  .edit-diff { grid-template-columns: 1fr; gap: .15rem 0; }
+  .edit-diff-head { display: none; }
+  .edit-diff > div:not(.edit-diff-old):not(.edit-diff-new):not(.edit-diff-head) {
+    margin-top: .85rem;
+    padding-top: .75rem;
+    border-top: 1px dashed var(--line);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .edit-diff > div:nth-child(4):not(.edit-diff-old):not(.edit-diff-new):not(.edit-diff-head) {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .edit-diff-old::before,
+  .edit-diff-new::before {
+    display: inline-block;
+    min-width: 5.4rem;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .edit-diff-old::before { content: "Current"; }
+  .edit-diff-new::before { content: "Proposed"; color: var(--brand-dark); }
 }
 
 /* Labeled directory email rows (admin + member portal) */

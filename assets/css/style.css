@@ -429,10 +429,15 @@ button { font: inherit; cursor: pointer; }
   top: var(--header-h);
   left: 0;
   right: 0;
+  max-height: calc(100vh - var(--header-h));
+  max-height: calc(100dvh - var(--header-h));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   background: #fff;
   border-bottom: 1px solid var(--line);
   box-shadow: var(--shadow-lg);
-  padding: .85rem 1.25rem 1.35rem;
+  padding: .85rem 1.25rem calc(1.35rem + env(safe-area-inset-bottom, 0px));
 }
 .mobile-nav.is-open { display: block; }
 .mobile-nav-group-label {
@@ -445,10 +450,11 @@ button { font: inherit; cursor: pointer; }
 }
 .mobile-nav a {
   display: block;
-  padding: .7rem .85rem;
+  padding: .8rem .85rem;
+  min-height: 44px;
   border-radius: 10px;
   font-weight: 500;
-  font-size: .94rem;
+  font-size: .95rem;
   color: var(--ink-soft);
 }
 .mobile-nav a:hover { background: var(--bg-soft); color: var(--brand-dark); }
@@ -1434,6 +1440,19 @@ html.js [data-reveal].is-visible {
 
 @media (max-width: 720px) {
   body { font-size: 16px; }
+  /* iOS Safari zooms the page when a focused field is < 16px. */
+  .field input[type="text"],
+  .field input[type="email"],
+  .field input[type="password"],
+  .field input[type="search"],
+  .field input[type="url"],
+  .field input[type="number"],
+  .field input[type="date"],
+  .field select,
+  .field textarea {
+    font-size: 16px;
+  }
+  .brand-logo img { height: 44px; }
   .why-grid { grid-template-columns: 1fr; }
   .feature-grid { grid-template-columns: 1fr; }
   .rule-grid { grid-template-columns: 1fr; }
